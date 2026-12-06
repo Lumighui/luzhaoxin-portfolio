@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>我和我的AI们 · 首页</title>
+<meta name="description" content="我和我的AI们 —— 一个普通人和五个 AI 智能体的协作档案。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241a44'/%3E%3Cpath d='M16 30 L18 14 L30 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Cpath d='M48 30 L46 14 L34 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Ccircle cx='32' cy='38' r='15' fill='%231d1533'/%3E%3Ccircle cx='26' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3Ccircle cx='38' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('px-nav'))document.documentElement.classList.add('px-arrive');}catch(e){}</script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/home.css">
+</head>
+<body class="is-light home">
+
+<main class="home-stage">
+  <canvas id="ripple" aria-hidden="true"></canvas>
+  <div class="home-art" aria-hidden="true"></div>
+  <div class="home-tint" aria-hidden="true"></div>
+
+  <header class="home-head">
+    <div class="brand-block">
+      <div class="eyebrow reveal">AI Agent Archive &nbsp;·&nbsp; 2026</div>
+      <h1 class="display reveal d1">我和我的<span class="ai-mark">AI</span>们</h1>
+      <p class="tagline reveal d2">一个普通人 × 五个 AI 的协作现场。</p>
+    </div>
+  </header>
+
+  <nav class="pillnav" aria-label="主导航">
+    <a class="brand" href="index.html" aria-current="page"><i></i><span>我和我的AI们</span></a>
+    <span class="rule"></span>
+    <a class="nav-item" href="agents.html"><span>AI 名册</span></a>
+    <a class="nav-item" href="showcase.html"><span>使用情况</span></a>
+  </nav>
+
+  <footer class="home-foot">
+    <div class="intro reveal d2">
+      <p>
+        这是我的 AI 工位日志。五个脾性各异的智能体在这里上班：有人把想法画出来，有人把代码写稳，
+        有人把文献读懂。它们偶尔掉链子，也常常给出让我愣住的答案——一个人配一队 AI，干出了小团队的活。
+      </p>
+      <a class="intro-link" href="agents.html">
+        认识它们
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+
+    <div class="foot-meta reveal d3">
+      <span class="mono"><i class="live"></i>5 AGENTS ONLINE</span>
+      <span class="mono">LAST SYNC · 2026.12</span>
+    </div>
+  </footer>
+</main>
+
+<div class="grain" aria-hidden="true"></div>
+
+<script src="assets/hero-texture.js"></script>
+<script src="js/app.js"></script>
+<script src="js/ripple.js"></script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>文献伴读 · 我和我的AI们</title>
+<meta name="description" content="Worklog 02：用 DiffMind 检索文献、精读论文、整理笔记。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241a44'/%3E%3Cpath d='M16 30 L18 14 L30 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Cpath d='M48 30 L46 14 L34 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Ccircle cx='32' cy='38' r='15' fill='%231d1533'/%3E%3Ccircle cx='26' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3Ccircle cx='38' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('px-nav'))document.documentElement.classList.add('px-arrive');}catch(e){}</script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/work.css">
+</head>
+<body class="work-page" style="--accent:#3fcfae;--accent-soft:rgba(63,207,174,.14)">
+
+<div class="work-bg" aria-hidden="true"></div>
+
+<nav class="pillnav dark" aria-label="主导航">
+  <a class="brand" href="index.html"><i></i><span>我和我的AI们</span></a>
+  <span class="rule"></span>
+  <a class="nav-item" href="index.html"><span>首页</span></a>
+  <a class="nav-item" href="agents.html"><span>AI 名册</span></a>
+  <a class="nav-item active" href="showcase.html"><span>使用情况</span></a>
+</nav>
+
+<main class="work-main wrap page-enter">
+
+  <div class="work-top">
+    <a class="back-link" href="showcase.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+      返回使用情况
+    </a>
+    <span class="work-crumb">02 / 03</span>
+  </div>
+
+  <header class="work-hero">
+    <div>
+      <div class="eyebrow reveal">WORKLOG 02 · READ</div>
+      <h1 class="reveal d1">我指方向，<br>它把论文讲明白</h1>
+      <div class="hero-tags reveal d2">
+        <span>Retrieval</span><span>Deep Read</span><span>Notes</span>
+      </div>
+    </div>
+    <p class="lead reveal d2">
+      读文献最耗人的从来不是读，是找和理。我把"找"整段交出去，把"想明白"这部分留给自己。
+      DiffMind 在里面扮演两个角色：检索的助手，和随时可以打断的老师。
+    </p>
+  </header>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">01</span>
+      <h2>伴读流程</h2>
+      <p>从一句研究问题，到一页能用的笔记</p>
+    </div>
+
+    <article class="flow-block reveal">
+      <div class="fb-head">
+        <div class="fb-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M9 8h6M9 12h4"/></svg>
+        </div>
+        <h3>文献伴读</h3>
+        <span class="fb-note">找、读、讲、记，四步走完才算读完</span>
+      </div>
+      <div class="flow four">
+        <div class="fstep">
+          <div class="fs-top"><span class="fs-num">STEP 01</span><span class="fs-badge">定方向</span></div>
+          <h4>我给方向</h4>
+          <p>把研究问题说清楚：领域、时间范围、关键词，以及我到底要综述、方法还是结论。</p>
+        </div>
+        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
+        <div class="fstep">
+          <div class="fs-top"><span class="fs-num">STEP 02</span><span class="fs-badge">检索</span></div>
+          <h4>DiffMind 检索整理</h4>
+          <p>跨库找文献，去重、分层，按相关度排成清单，并标出每篇的贡献与局限。</p>
+        </div>
+        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
+        <div class="fstep">
+          <div class="fs-top"><span class="fs-num">STEP 03</span><span class="fs-badge">精读</span></div>
+          <h4>一起精读</h4>
+          <p>逐段拆：研究问题、方法、数据、结论、局限。看不懂的地方换成更直白的说法，还会反问确认。</p>
+        </div>
+        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
+        <div class="fstep">
+          <div class="fs-top"><span class="fs-num">STEP 04</span><span class="fs-badge">成稿</span></div>
+          <h4>我写笔记</h4>
+          <p>用我自己的话复述一遍。写不出来就是没读懂，回去再问，问到能讲给别人听为止。</p>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">02</span>
+      <h2>角色分工</h2>
+      <p>它负责找和讲，我负责判断值不值得读</p>
+    </div>
+
+    <div class="roles two">
+      <article class="role reveal">
+        <div class="role-top">
+          <div class="role-ava"><img src="assets/img/me.webp" alt="我的头像"></div>
+          <div>
+            <div class="role-name">我自己</div>
+            <div class="role-title">ASKER / JUDGE</div>
+          </div>
+        </div>
+        <p>提问者与判断者。定方向、判断哪篇值得读、哪个结论站得住。AI 能把论文讲清楚，但"这研究靠不靠谱"得由我判断。</p>
+        <div class="role-chips"><span>定题</span><span>判断</span><span>提问</span></div>
+      </article>
+
+      <article class="role reveal d1">
+        <div class="role-top">
+          <div class="role-ava soft" style="background:rgba(37,201,168,.12)"><img src="assets/img/agent-diffmind.png" alt="DiffMind"></div>
+          <div>
+            <div class="role-name">DiffMind</div>
+            <div class="role-title">RETRIEVER / TUTOR</div>
+          </div>
+        </div>
+        <p>检索者与讲解者。找文献、理结构、拆段落，随时可以打断、随时可以让它换个说法再讲一遍——这是它比真人老师好用的地方。</p>
+        <div class="role-chips"><span>找文献</span><span>拆结构</span><span>讲解</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">03</span>
+      <h2>取得的效果</h2>
+      <p>省下来的时间，都花在"想明白"上了</p>
+    </div>
+
+    <div class="outcomes">
+      <article class="outcome reveal">
+        <span class="oc-idx">OUTCOME 01</span>
+        <h4>找文献的时间<br>从几小时压到几十分钟</h4>
+        <p>以前翻三个数据库、开二十个标签页；现在给一段描述，拿回一份带优先级和摘要的清单。</p>
+        <span class="oc-mark">01</span>
+      </article>
+      <article class="outcome reveal d1">
+        <span class="oc-idx">OUTCOME 02</span>
+        <h4>读得懂的比例<br>明显变高</h4>
+        <p>卡在术语和方法论上的次数少了。看不懂可以立刻问，不用攒一堆问题等下次见导师。</p>
+        <span class="oc-mark">02</span>
+      </article>
+      <article class="outcome reveal d2">
+        <span class="oc-idx">OUTCOME 03</span>
+        <h4>笔记能直接<br>拿去用</h4>
+        <p>每读完一篇就有一页结构化的复述，写综述时不用再从头翻原文。</p>
+        <span class="oc-mark">03</span>
+      </article>
+    </div>
+
+    <blockquote class="pull reveal">
+      读文献的瓶颈从来不是阅读速度，是没人告诉你这段到底在说什么。
+      <span>—— 所以我把"老师"这一环补上了</span>
+    </blockquote>
+  </section>
+
+  <a class="next-work reveal" href="work-code.html">
+    <div>
+      <div class="nw-label">NEXT WORKLOG</div>
+      <div class="nw-name">代码学习与开发 · 作业能交，原理也得说得清</div>
+    </div>
+    <div class="nw-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="17" height="17"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+  </a>
+
+  <footer class="foot">
+    <div>
+      <div class="f-mono">WORKLOG 02 · READ</div>
+      <p style="margin:8px 0 0;color:var(--muted-d)">文献检索 / 精读 / 笔记</p>
+    </div>
+    <span class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--muted-d)">2026.12</span>
+  </footer>
+
+</main>
+
+<div class="grain" aria-hidden="true"></div>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>代码学习与开发 · 我和我的AI们</title>
+<meta name="description" content="Worklog 03：用 Codex 完成课程作业、调试代码并读懂复杂逻辑。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241a44'/%3E%3Cpath d='M16 30 L18 14 L30 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Cpath d='M48 30 L46 14 L34 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Ccircle cx='32' cy='38' r='15' fill='%231d1533'/%3E%3Ccircle cx='26' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3Ccircle cx='38' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('px-nav'))document.documentElement.classList.add('px-arrive');}catch(e){}</script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/work.css">
+</head>
+<body class="work-page" style="--accent:#6f9bff;--accent-soft:rgba(111,155,255,.14)">
+
+<div class="work-bg" aria-hidden="true"></div>
+
+<nav class="pillnav dark" aria-label="主导航">
+  <a class="brand" href="index.html"><i></i><span>我和我的AI们</span></a>
+  <span class="rule"></span>
+  <a class="nav-item" href="index.html"><span>首页</span></a>
+  <a class="nav-item" href="agents.html"><span>AI 名册</span></a>
+  <a class="nav-item active" href="showcase.html"><span>使用情况</span></a>
+</nav>
+
+<main class="work-main wrap page-enter">
+
+  <div class="work-top">
+    <a class="back-link" href="showcase.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+      返回使用情况
+    </a>
+    <span class="work-crumb">03 / 03</span>
+  </div>
+
+  <header class="work-hero">
+    <div>
+      <div class="eyebrow reveal">WORKLOG 03 · CODE</div>
+      <h1 class="reveal d1">作业能交，<br>原理也得说得清</h1>
+      <div class="hero-tags reveal d2">
+        <span>Coursework</span><span>Debug</span><span>Explain</span>
+      </div>
+    </div>
+    <p class="lead reveal d2">
+      让 AI 直接给答案是最快的，但那样什么也学不到。我的用法反过来：先自己写，卡住了再让它讲；
+      讲完我复述一遍，复述不出来就重来。慢一点，但真的会了。
+    </p>
+  </header>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">01</span>
+      <h2>开发流程</h2>
+      <p>先暴露问题，再让 AI 补位，最后自己重写一遍</p>
+    </div>
+
+    <article class="flow-block reveal">
+      <div class="fb-head">
+        <div class="fb-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 8l-4 4 4 4"/><path d="M15 8l4 4-4 4"/><path d="M13 5l-2 14"/></svg>
+        </div>
+        <h3>代码学习与开发</h3>
+        <span class="fb-note">目标是"能解释"，不是"能跑"</span>
+      </div>
+      <div class="flow four">
+        <div class="fstep">
+          <div class="fs-top"><span class="fs-num">STEP 01</span><span class="fs-badge">自学</span></div>
+          <h4>我先写</h4>
+          <p>按课件自己搭结构，写不下去的地方在旁边标出来。先把问题暴露出来，别一上来就问。</p>
+        </div>
+        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
+        <div class="fstep">
+          <div class="fs-top"><span class="fs-num">STEP 02</span><span class="fs-badge">开发</span></div>
+          <h4>Codex 接手</h4>
+          <p>补实现、修报错，同时解释"为什么要这么写"。它掉链子的时候，我自己回头查文档。</p>
+        </div>
+        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
+        <div class="fstep">
+          <div class="fs-top"><span class="fs-num">STEP 03</span><span class="fs-badge">讲解</span></div>
+          <h4>逐行讲解</h4>
+          <p>让它把关键函数拆开讲，讲完我复述一遍。复述错了，说明我只是"看懂了"而不是"会了"。</p>
+        </div>
+        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
+        <div class="fstep">
+          <div class="fs-top"><span class="fs-num">STEP 04</span><span class="fs-badge">重写</span></div>
+          <h4>我重写一遍</h4>
+          <p>用自己理解的方式改写，跑通、能解释，才算真学会。这一步最慢，但也最值。</p>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">02</span>
+      <h2>角色分工</h2>
+      <p>它当结对程序员，我当那个必须签字的人</p>
+    </div>
+
+    <div class="roles two">
+      <article class="role reveal">
+        <div class="role-top">
+          <div class="role-ava"><img src="assets/img/me.webp" alt="我的头像"></div>
+          <div>
+            <div class="role-name">我自己</div>
+            <div class="role-title">LEARNER / OWNER</div>
+          </div>
+        </div>
+        <p>学习者与验收者。写下第一版、提问、复述、重写。代码最后署的是我的名字，所以必须我能讲清楚。</p>
+        <div class="role-chips"><span>写初版</span><span>提问</span><span>重写</span></div>
+      </article>
+
+      <article class="role reveal d1">
+        <div class="role-top">
+          <div class="role-ava soft" style="background:rgba(91,124,250,.16)"><img src="assets/img/agent-codex.png" alt="Codex"></div>
+          <div>
+            <div class="role-name">Codex</div>
+            <div class="role-title">PAIR PROGRAMMER</div>
+          </div>
+        </div>
+        <p>结对程序员与讲解员。补实现、读报错、拆逻辑。逻辑缜密是它最大的优点，偶尔掉链子就得靠自己兜。</p>
+        <div class="role-chips"><span>实现</span><span>调试</span><span>讲解</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">03</span>
+      <h2>取得的效果</h2>
+      <p>效率上来了，但更重要的是"敢读"了</p>
+    </div>
+
+    <div class="outcomes">
+      <article class="outcome reveal">
+        <span class="oc-idx">OUTCOME 01</span>
+        <h4>复杂代码<br>现在敢读了</h4>
+        <p>以前看到几百行的项目就绕道走，现在能先顺着调用链摸一遍，再决定从哪下手。</p>
+        <span class="oc-mark">01</span>
+      </article>
+      <article class="outcome reveal d1">
+        <span class="oc-idx">OUTCOME 02</span>
+        <h4>作业按时交，<br>返工变少</h4>
+        <p>报错不用再耗一整晚，卡住的地方有人立刻接住。省下的时间用来想设计，而不是修 typo。</p>
+        <span class="oc-mark">02</span>
+      </article>
+      <article class="outcome reveal d2">
+        <span class="oc-idx">OUTCOME 03</span>
+        <h4>学习效率<br>提高了一个量级</h4>
+        <p>从"抄一遍能跑"变成"能讲清为什么这么写"。同样的作业，学到的东西不一样。</p>
+        <span class="oc-mark">03</span>
+      </article>
+    </div>
+
+    <blockquote class="pull reveal">
+      会跑不算会。能用人话把它讲一遍，才算真的学会了。
+      <span>—— 这是我给自己定的验收标准</span>
+    </blockquote>
+  </section>
+
+  <a class="next-work reveal" href="showcase.html">
+    <div>
+      <div class="nw-label">BACK TO</div>
+      <div class="nw-name">返回使用情况 · 三条工作流</div>
+    </div>
+    <div class="nw-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="17" height="17"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+  </a>
+
+  <footer class="foot">
+    <div>
+      <div class="f-mono">WORKLOG 03 · CODE</div>
+      <p style="margin:8px 0 0;color:var(--muted-d)">课程作业 / 调试 / 讲解</p>
+    </div>
+    <span class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--muted-d)">2026.12</span>
+  </footer>
+
+</main>
+
+<div class="grain" aria-hidden="true"></div>
+<script src="js/app.js"></script>
+</body>
+</html>
