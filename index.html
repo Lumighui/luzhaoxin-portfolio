@@ -12,6 +12,8 @@
 html,body{margin:0;height:100%;background:#060d14;color:#eef2f5}
 #root{min-height:100%}
 #bootFade{position:fixed;inset:0;display:grid;place-items:center;background:#060d14;color:#7f8b98;font:500 12px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.18em;z-index:1}
+/* 纯静态部署，没有鉴权后端，隐藏"编辑"入口，避免点进去走不通 */
+.gate{display:none!important}
 </style>
   <script>
 /* 站点部署在子路径（GitHub Pages /luzhaoxin-portfolio/）时，
