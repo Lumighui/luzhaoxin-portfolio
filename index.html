@@ -43,6 +43,63 @@ html,body{margin:0;height:100%;background:#060d14;color:#eef2f5}
   };
 })();
 </script>
+  <script>
+/* ---------------------------------------------------------------
+   切页顺滑度优化（不改路由，只做预取）
+   三个作品页都是 iframe 内嵌，第一次点进去要现拉 HTML + JS + CSS，
+   叠加转场，看起来就是"卡一下再出来"。这里在空闲时先把文档和关键
+   资源拉进 HTTP 缓存；鼠标移到作品卡上时再抢跑一次，点进去基本是秒开。
+   --------------------------------------------------------------- */
+(function () {
+  var WORKS = {
+    'plate-recognition': ['huoyan/index.html', 'huoyan/style.css', 'huoyan/engine.js', 'huoyan/api-static.js', 'huoyan/app.js'],
+    'mlp': ['mlp/index.html', 'mlp/style.css', 'mlp/js/data.js', 'mlp/js/mlp.js', 'mlp/js/viz.js', 'mlp/js/app.js'],
+    'ai-agents': [
+      'ai/index.html', 'ai/css/base.css', 'ai/css/home.css', 'ai/js/app.js',
+      /* 站内还有 5 个子页，进去之后每次点击都是一次完整导航，一起预热掉 */
+      'ai/agents.html', 'ai/css/agents.css',
+      'ai/showcase.html', 'ai/css/showcase.css',
+      'ai/work-dev.html', 'ai/work-reading.html', 'ai/work-code.html', 'ai/css/work.css',
+      'ai/js/ripple.js', 'ai/js/accordion.js', 'ai/js/ring.js', 'ai/js/sidebar.js',
+      'ai/assets/hero-texture.js'
+    ]
+  };
+  var done = {};
+
+  function prefetch(list) {
+    list.forEach(function (u) {
+      if (done[u]) return;
+      done[u] = 1;
+      var l = document.createElement('link');
+      l.rel = 'prefetch';
+      l.as = /\.html?(\?|$)/.test(u) ? 'document' : /\.css(\?|$)/.test(u) ? 'style' : 'script';
+      l.href = u;
+      document.head.appendChild(l);
+    });
+  }
+
+  function prefetchAll() { for (var k in WORKS) prefetch(WORKS[k]); }
+
+  // 空闲时全量预取；移动端只预取当前可见的第一张
+  var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 1800); };
+  idle(function () { prefetchAll(); });
+
+  // 指针移到作品入口时立刻抢跑（比 idle 更早）
+  document.addEventListener('pointerover', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="/works/"]') : null;
+    if (!a) return;
+    var id = (a.getAttribute('href') || '').split('/works/')[1];
+    if (id && WORKS[id]) prefetch(WORKS[id]);
+    else prefetchAll();
+  }, { passive: true });
+
+  // 键盘/程序化跳转也照样生效
+  window.addEventListener('hashchange', function () {
+    var id = (location.hash || '').split('/works/')[1];
+    if (id && WORKS[id]) prefetch(WORKS[id]);
+  });
+})();
+</script>
   </head>
   <body>
     <div id="root"></div>

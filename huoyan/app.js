@@ -34,6 +34,8 @@
     scenario: "parking",
     scenarios: [],
     lastResult: null,
+    liveResult: null,
+    refMode: false,
     batchRows: [],
     sampleNames: new Set(),
     batchDemoDone: false,
@@ -66,13 +68,19 @@
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
     tab.classList.add("active");
     $("view-" + name).classList.add("active");
-    if (name === "metrics") loadMetrics();
+    if (name === "metrics") {
+      loadMetrics();
+      runLiveSelfEval();
+    }
     // 静态演示没有文件可选，切到批量页就先用内置样例跑一遍，别给一张空表
     if (name === "batch" && STATIC_MODE && !state.batchDemoDone) {
       state.batchDemoDone = true;
       $("batchDemo").click();
     }
   }
+
+  const refBtn = $("refToggle");
+  if (refBtn) refBtn.addEventListener("click", toggleReference);
 
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -148,6 +156,7 @@
       item.appendChild(meta);
       item.addEventListener("click", () => {
         state.scenario = s.key;
+        liveEvalKey = "";
         renderScenarios();
         if (state.lastFile) runSingle(state.lastFile);
       });
@@ -163,6 +172,96 @@
   function updateScenarioNote() {
     const s = currentScenario();
     $("scenarioNote").textContent = s.business_logic || "";
+
+    /* 把这一档真正下发给引擎的参数列出来：选场景不是换文案，
+       而是换一组会改变检测与决策行为的数。 */
+    const box = $("scenarioParams");
+    if (!box) return;
+    const eng = window.HYJJ_ENGINE;
+    const p = (eng && eng.SCENARIOS && eng.SCENARIOS[s.key]) || s;
+    const rows = [
+      ["置信阈值", (p.conf_threshold != null ? p.conf_threshold : s.conf_threshold || 0).toFixed(2), "低于此值主动拒识"],
+      ["最小车牌高", (p.min_plate_height != null ? p.min_plate_height : "—") + " px", "再小就不作数"],
+      ["容忍倾角", (p.angle_tolerance != null ? p.angle_tolerance : "—") + "°", "超过就放弃本次检测"],
+      ["颜色先验", (p.colors || []).map((c) => ({ blue: "蓝", yellow: "黄", green: "绿", white: "白", black: "黑" }[c] || c)).join(" / ") || "全色", "只在这些底色上找候选"],
+      ["二值化假设", (p.variants != null ? p.variants : "—") + " 路", "多假设里选切分最好的一路"],
+      ["锐化强度", (p.sharpen != null ? p.sharpen.toFixed(2) : "—"), "增强阶段的拉普拉斯增益"],
+      ["模糊输出", p.accept_ambiguous ? "允许" : "不允许", "低置信但合规的结果是否放行"],
+    ];
+    box.innerHTML =
+      '<div class="sp-title">本档实际生效的引擎参数</div>' +
+      rows.map(([k, v, note]) =>
+        `<div class="sp-row"><span class="sp-k">${k}</span><span class="sp-v mono">${v}</span><span class="sp-n">${note}</span></div>`
+      ).join("");
+  }
+
+  /* 内置样例还留着一份离线 Python 引擎的参考结果。默认看的是浏览器端
+     实时推理，想看「同一张图、更强引擎会读成什么」时可以一键切过去——
+     差距摆出来比藏起来更有说服力。 */
+  async function toggleReference() {
+    const name = state.lastFile && state.lastFile.name;
+    const eng = window.HYJJ_ENGINE;
+    if (!name || !eng || !eng.GT[name]) return toast("只有 9 张内置样例带参考结果");
+    const btn = $("refToggle");
+
+    if (state.refMode) {
+      state.refMode = false;
+      state.lastResult = state.liveResult;
+      if (state.liveResult) renderResult(state.liveResult);
+      updateRefBtn();
+      return;
+    }
+
+    const stem = name.replace(/\.[^.]+$/, "");
+    const url = `data/results/${stem}__${state.scenario}.json`;
+    btn.disabled = true;
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error("缺少 " + url);
+      const d = await r.json();
+      state.liveResult = state.liveResult || state.lastResult;
+      state.refMode = true;
+      state.lastResult = d;
+      renderResult(d);
+      updateRefBtn();
+    } catch (e) {
+      toast("参考结果取不到：" + e.message, 3000);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function updateRefBtn() {
+    const btn = $("refToggle");
+    if (!btn) return;
+    const name = state.lastFile && state.lastFile.name;
+    const eng = window.HYJJ_ENGINE;
+    const has = !!(name && eng && eng.GT && eng.GT[name]);
+    btn.hidden = !has;
+    btn.textContent = state.refMode ? "← 回到实时引擎" : "看参考结果";
+    btn.classList.toggle("primary", state.refMode);
+  }
+
+  /* 内置样例有参考真值：把「引擎读成什么 / 真值是什么 / 字准率」摆在一起，
+     不掩盖错字，这才是能拿去讲的东西。 */
+  function renderGtChip() {
+    const box = $("gtChip");
+    if (!box) return;
+    const eng = window.HYJJ_ENGINE;
+    const gtMap = (eng && eng.GT) || {};
+    const name = state.lastFile ? state.lastFile.name : "";
+    const truth = gtMap[name];
+    const data = state.lastResult || {};
+    const got = (data.best && data.best.text) || "";
+    if (!truth) { box.hidden = true; return; }
+    const acc = eng && eng.charAccuracy ? eng.charAccuracy(got, truth) : null;
+    box.hidden = false;
+    const level = acc == null ? "na" : acc >= 0.999 ? "ok" : acc >= 0.7 ? "warn" : "bad";
+    box.className = "gt-chip " + level;
+    box.innerHTML =
+      `<span class="gt-k">参考真值</span><span class="mono gt-t">${truth}</span>` +
+      `<span class="gt-k">引擎读出</span><span class="mono gt-g">${got || "—"}</span>` +
+      (acc == null ? "" : `<span class="gt-k">字准率</span><span class="mono gt-a">${pct(acc, 1)}</span>`);
   }
 
   function renderSamples(files) {
@@ -216,9 +315,11 @@
 
   function handleFile(file) {
     if (!file.type.startsWith("image/")) return toast("请上传图片文件");
-    // 离线演示包里只有样例图的预计算结果，别的图没法凭空推理，直接说清楚
-    if (STATIC_MODE && !state.sampleNames.has(file.name)) {
-      return toast("离线演示只回放内置样例；实时识别请在本地运行 app.py", 3400);
+    // 识别在浏览器里跑，任何一张车图都能真的走完整条流水线
+    if (!window.HYJJ_LIVE) {
+      if (!state.sampleNames.has(file.name)) {
+        return toast("识别引擎没能启动（浏览器太旧？），暂时只能回放内置样例", 3600);
+      }
     }
     state.lastFile = file;
     runSingle(file);
@@ -241,7 +342,10 @@
       const data = await res.json();
       if (!data.ok) throw new Error(data.message || "识别失败");
       state.lastResult = data;
+      state.liveResult = data;
+      state.refMode = false;
       renderResult(data);
+      updateRefBtn();
     } catch (err) {
       $("statusBadge").textContent = "出错";
       $("reasonBox").textContent = err.message;
@@ -255,6 +359,7 @@
     const fmt = best.format || {};
 
     $("imgOverlay").src = data.overlay || data.original;
+    renderGtChip();
     $("imgWarped").src = best.warped || "";
     $("imgEnhanced").src = best.enhanced || best.warped || "";
     $("imgWarped").parentElement.style.display = best.warped ? "" : "none";
@@ -457,10 +562,6 @@
   $("batchInput").addEventListener("change", async (e) => {
     const files = [...e.target.files];
     if (!files.length) return;
-    if (STATIC_MODE) {
-      e.target.value = "";
-      return toast("离线演示请点「用内置样例跑一遍」", 3000);
-    }
     await runBatch(files);
   });
 
@@ -1003,6 +1104,85 @@
       </tr>`;
     });
     table.innerHTML = html + "</tbody>";
+  }
+
+  // ---------------------------------------------------------------- 浏览器端引擎自评
+  let liveEvalKey = "";
+
+  async function runLiveSelfEval() {
+    const cards = $("liveCards");
+    const table = $("liveTable");
+    if (!cards || !table) return;
+    const eng = window.HYJJ_ENGINE;
+    if (!eng || !eng.GT) {
+      $("liveMeta").textContent = "识别引擎未加载";
+      return;
+    }
+    const key = state.scenario;
+    if (liveEvalKey === key) return;
+    liveEvalKey = key;
+
+    const names = Object.keys(eng.GT);
+    $("liveMeta").textContent = `正在用「${currentScenario().name || key}」跑 ${names.length} 张样例…`;
+    cards.innerHTML = "";
+    table.innerHTML = "";
+
+    const rows = [];
+    for (const name of names) {
+      await new Promise((r) => setTimeout(r, 0));   // 让出主线程，页面不假死
+      try {
+        const img = await new Promise((res, rej) => {
+          const i = new Image();
+          i.onload = () => res(i);
+          i.onerror = () => rej(new Error("加载失败"));
+          i.src = SAMPLE_BASE + name;
+        });
+        const r = eng.recognize(img, key);
+        const b = r.best || {};
+        const gt = eng.GT[name];
+        rows.push({
+          name, gt, got: b.text || "", status: b.status || "rejected",
+          conf: b.conf || 0, ms: (r.timings && r.timings.total) || 0,
+          acc: gt ? eng.charAccuracy(b.text || "", gt) : null,
+        });
+      } catch (e) {
+        rows.push({ name, gt: eng.GT[name], got: "", status: "error", conf: 0, ms: 0, acc: 0 });
+      }
+    }
+
+    const scored = rows.filter((r) => r.acc !== null);
+    const meanAcc = scored.length ? scored.reduce((a, r) => a + r.acc, 0) / scored.length : 0;
+    const perfect = scored.filter((r) => r.acc >= 0.999).length;
+    const accepted = rows.filter((r) => r.status === "accepted" || r.status === "candidate").length;
+    const meanMs = rows.reduce((a, r) => a + r.ms, 0) / (rows.length || 1);
+
+    const card = (label, value, sub) =>
+      `<div class="metric-card"><div class="mc-label">${label}</div>
+        <div class="mc-value">${value}</div><div class="mc-sub">${sub}</div></div>`;
+
+    cards.innerHTML =
+      card("平均字准率", pct(meanAcc, 1), `按编辑距离算 · n=${scored.length}`) +
+      card("整牌全对", perfect + " / " + scored.length, "7 位全中的张数") +
+      card("给出结果", accepted + " / " + rows.length, "已识别 + 候选") +
+      card("单张均耗时", meanMs.toFixed(0) + " ms", "单线程 JavaScript");
+
+    let html = `<thead><tr><th style="width:120px">样例</th><th style="width:110px">参考真值</th>
+      <th style="width:110px">引擎读出</th><th style="width:92px">字准率</th>
+      <th style="width:86px">状态</th><th style="width:80px">置信度</th><th>耗时</th></tr></thead><tbody>`;
+    rows.forEach((r) => {
+      const cls = r.acc === null ? "" : r.acc >= 0.999 ? "ok-text" : r.acc >= 0.6 ? "warn-text" : "bad-text";
+      html += `<tr>
+        <td class="mono">${r.name}</td>
+        <td class="mono">${r.gt || "—"}</td>
+        <td class="mono ${cls}">${r.got || "—"}</td>
+        <td class="mono ${cls}">${r.acc === null ? "—" : pct(r.acc, 1)}</td>
+        <td>${r.status === "accepted" ? "已识别" : r.status === "candidate" ? "候选" : "拒识"}</td>
+        <td class="mono">${r.conf.toFixed(2)}</td>
+        <td class="mono">${r.ms.toFixed(0)} ms</td>
+      </tr>`;
+    });
+    table.innerHTML = html + "</tbody>";
+    $("liveMeta").textContent = `场景「${currentScenario().name || key}」· 9 张样例当场推理`;
   }
 
   // ---------------------------------------------------------------- 启动

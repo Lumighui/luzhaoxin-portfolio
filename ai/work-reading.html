@@ -46,6 +46,25 @@
     </p>
   </header>
 
+  <div class="timebar reveal">
+    <div class="tb-top">
+      <span class="tb-title">TIME SPENT · 一篇论文的时间账</span>
+      <span class="tb-note">检索其实是快的，真正吃时间的是把方法读成自己能复述的话</span>
+    </div>
+    <div class="tb-track">
+      <div class="tb-seg" style="--w:15%;--bg:rgba(63,207,174,.3)"><b>15%</b><span>定问题</span></div>
+      <div class="tb-seg" style="--w:25%;--bg:rgba(63,207,174,.18)"><b>25%</b><span>检索筛选</span></div>
+      <div class="tb-seg" style="--w:40%;--bg:rgba(63,207,174,.46)"><b>40%</b><span>精读</span></div>
+      <div class="tb-seg" style="--w:20%;--bg:rgba(255,255,255,.09)"><b>20%</b><span>写笔记</span></div>
+    </div>
+    <div class="tb-legend">
+      <span style="--bg:rgba(63,207,174,.3)"><i></i>定问题 15%</span>
+      <span style="--bg:rgba(63,207,174,.18)"><i></i>检索筛选 25%</span>
+      <span style="--bg:rgba(63,207,174,.46)"><i></i>精读 40%</span>
+      <span style="--bg:rgba(255,255,255,.09)"><i></i>写笔记 20%</span>
+    </div>
+  </div>
+
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">01</span>
@@ -126,6 +145,131 @@
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">03</span>
+      <h2>一篇论文的拆解模板</h2>
+      <p>每篇都按这六格填，填不满就是没读懂</p>
+    </div>
+
+    <div class="tpl reveal">
+      <div class="tpl-row head">
+        <span>栏目</span>
+        <span>要写什么</span>
+        <span>判断标准</span>
+      </div>
+      <div class="tpl-row">
+        <b>研究问题</b>
+        <span data-l="要写什么">一句话：作者想解决什么，之前的做法卡在哪一步。</span>
+        <span class="tpl-std" data-l="判断标准">能用不带术语的话讲给外行听</span>
+      </div>
+      <div class="tpl-row">
+        <b>数据与样本</b>
+        <span data-l="要写什么">数据来源、样本量、时间跨度，纳入了谁、又排除了谁。</span>
+        <span class="tpl-std" data-l="判断标准">说得清这个结论能推广到谁身上</span>
+      </div>
+      <div class="tpl-row">
+        <b>方法</b>
+        <span data-l="要写什么">核心做法与关键假设，不用复述公式推导。</span>
+        <span class="tpl-std" data-l="判断标准">能讲出"为什么非这么做不可"</span>
+      </div>
+      <div class="tpl-row">
+        <b>主要结论</b>
+        <span data-l="要写什么">作者自己认定成立的那几条，带上效应量和置信区间。</span>
+        <span class="tpl-std" data-l="判断标准">不超过三条，每条都能对应回图表</span>
+      </div>
+      <div class="tpl-row">
+        <b>局限</b>
+        <span data-l="要写什么">作者承认的局限，加上我自己看出来的那些。</span>
+        <span class="tpl-std" data-l="判断标准">至少找出一个作者没提的</span>
+      </div>
+      <div class="tpl-row">
+        <b>可复现性</b>
+        <span data-l="要写什么">代码和数据有没有公开，关键参数、随机种子给没给。</span>
+        <span class="tpl-std" data-l="判断标准">给我同样的数据，我能不能跑出同样的图</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">04</span>
+      <h2>读不懂时的三种问法</h2>
+      <p>同一个困惑，换一种问法，答案的质量差一个量级</p>
+    </div>
+
+    <div class="asks">
+      <article class="ask reveal">
+        <span class="ask-idx">ASK 01 · 换说法</span>
+        <h4>把术语翻译成人话</h4>
+        <p>卡住往往不是逻辑难，是名词不认识。要求它保留原词、但补一句解释，下次见到就不会再卡。</p>
+        <div class="ask-q bad"><em>× 没用</em><s>这段我没看懂，你解释一下。</s></div>
+        <div class="ask-q good"><em>✓ 有用</em>把这段用大一学生能懂的话重讲一遍，专业名词保留原文，后面用括号补一句它到底指什么。</div>
+      </article>
+
+      <article class="ask reveal d1">
+        <span class="ask-idx">ASK 02 · 追问前提</span>
+        <h4>逼出结论的边界</h4>
+        <p>论文的结论几乎都挂在假设上。问它"哪个假设最容易破"，比问"这个结论对不对"有用得多。</p>
+        <div class="ask-q bad"><em>× 没用</em><s>这个结论是对的吗？靠谱吗？</s></div>
+        <div class="ask-q good"><em>✓ 有用</em>这个结论依赖哪几个假设？在真实数据里，哪一个最先会被破坏？破坏了结论会怎么偏？</div>
+      </article>
+
+      <article class="ask reveal d2">
+        <span class="ask-idx">ASK 03 · 要反例</span>
+        <h4>让方法暴露短板</h4>
+        <p>能举出反例，说明真的理解了适用边界；举不出来，多半只是在复述原文。</p>
+        <div class="ask-q bad"><em>× 没用</em><s>再详细一点，多说一些。</s></div>
+        <div class="ask-q good"><em>✓ 有用</em>举一个这个方法会失效的具体场景，说明失效时输出会呈现什么样子。</div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">05</span>
+      <h2>它会编，所以我加了核验</h2>
+      <p>这是整套流程里唯一不能省的一步</p>
+    </div>
+
+    <div class="checks">
+      <article class="check reveal">
+        <div class="check-ico">01</div>
+        <div>
+          <h5>引文是否真实存在</h5>
+          <p>让它给出 DOI、作者、年份，然后我自己去数据库点一遍。编造一篇"看起来很合理"的文献，是这类工具最常见也最危险的错。</p>
+        </div>
+      </article>
+      <article class="check reveal d1">
+        <div class="check-ico">02</div>
+        <div>
+          <h5>数字是否来自原文</h5>
+          <p>每个要写进笔记的数字，都要求它标出出现在第几节、哪张图表。对不上就重查，不靠"看起来差不多"。</p>
+        </div>
+      </article>
+      <article class="check reveal d2">
+        <div class="check-ico">03</div>
+        <div>
+          <h5>结论强度有没有被夸大</h5>
+          <p>原文写 <i>associated with</i>，复述时别变成"导致"。相关性被读成因果，是最容易带进综述的隐性错误。</p>
+        </div>
+      </article>
+      <article class="check reveal d3">
+        <div class="check-ico">04</div>
+        <div>
+          <h5>我的复述是否自洽</h5>
+          <p>关掉对话，自己写三句摘要。写不出来或者中途要回去翻，说明还没懂——那就再来一轮，别急着记笔记。</p>
+        </div>
+      </article>
+    </div>
+
+    <blockquote class="pull reveal" style="margin-top:34px">
+      它能一口气读完一百篇，也能一口气编出十篇不存在的。所以流程里必须留一道人工闸门：
+      凡是"外面的事实"，一律回原始文献核对；只有"怎么理解"，可以放心交给它。
+      <span>—— 分工的边界就在这里</span>
+    </blockquote>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">06</span>
       <h2>取得的效果</h2>
       <p>省下来的时间，都花在"想明白"上了</p>
     </div>

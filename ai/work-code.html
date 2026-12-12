@@ -46,6 +46,25 @@
     </p>
   </header>
 
+  <div class="timebar reveal">
+    <div class="tb-top">
+      <span class="tb-title">TIME SPENT · 一个作业的时间账</span>
+      <span class="tb-note">写出来只占一半，另一半花在把它讲清楚、再重写一遍上</span>
+    </div>
+    <div class="tb-track">
+      <div class="tb-seg" style="--w:30%;--bg:rgba(111,155,255,.34)"><b>30%</b><span>自己写初版</span></div>
+      <div class="tb-seg" style="--w:20%;--bg:rgba(111,155,255,.18)"><b>20%</b><span>AI 补位</span></div>
+      <div class="tb-seg" style="--w:35%;--bg:rgba(111,155,255,.5)"><b>35%</b><span>理解与复述</span></div>
+      <div class="tb-seg" style="--w:15%;--bg:rgba(255,255,255,.09)"><b>15%</b><span>自己重写</span></div>
+    </div>
+    <div class="tb-legend">
+      <span style="--bg:rgba(111,155,255,.34)"><i></i>自己写初版 30%</span>
+      <span style="--bg:rgba(111,155,255,.18)"><i></i>AI 补位 20%</span>
+      <span style="--bg:rgba(111,155,255,.5)"><i></i>理解与复述 35%</span>
+      <span style="--bg:rgba(255,255,255,.09)"><i></i>自己重写 15%</span>
+    </div>
+  </div>
+
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">01</span>
@@ -126,6 +145,88 @@
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">03</span>
+      <h2>一次真实调试的现场</h2>
+      <p>控制台里那个 0，教我的比十页文档都多</p>
+    </div>
+
+    <article class="flow-block reveal">
+      <div class="fb-head">
+        <div class="fb-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        </div>
+        <h3>为什么列表永远是空的</h3>
+        <span class="fb-note">六个请求全都 200，可结果一个也没进数组</span>
+      </div>
+
+      <div class="pit-rows">
+        <div class="pit-row"><b>症状</b><span>批量上传六张图，进度条瞬间跑满，列表却是空的；控制台安安静静，一条报错都没有。</span></div>
+        <div class="pit-row"><b>我的猜测</b><span>接口挂了，或者跨域。翻了 Network，六个请求全是 200，响应体也正常——于是彻底卡住。</span></div>
+        <div class="pit-row"><b>它指出</b><span><i>forEach</i> 不认 <i>async</i>：回调返回的 Promise 被直接丢弃，外层函数根本不会等它。<i>await</i> 写在了没人接收的地方。</span></div>
+        <div class="pit-row fix"><b>改法</b><span>要顺序就换 <i>for...of</i> 逐个等；互相独立的请求用 <i>Promise.all</i> 并行，快，而且只在全部完成后才继续。</span></div>
+      </div>
+
+      <p class="code-cap" style="margin-top:22px">BEFORE / AFTER</p>
+      <pre class="code"><code><span class="c">// ✗ 以为会按顺序等，其实谁也没等</span>
+urls.forEach(<span class="k">async</span> (u) =&gt; {
+  <span class="k">const</span> r = <span class="k">await</span> fetch(u);   <span class="c">// 返回的 Promise 没人接</span>
+  list.push(r);                <span class="c">// 顺序全乱，还不会报错</span>
+});
+console.log(list.length);      <span class="no">// 0</span>
+
+<span class="c">// ✓ 逐个等：for...of 是同步可控的</span>
+<span class="k">for</span> (<span class="k">const</span> u <span class="k">of</span> urls) {
+  list.push(<span class="k">await</span> fetch(u));
+}
+console.log(list.length);      <span class="ok">// urls.length</span>
+
+<span class="c">// ✓ 要快就并行，但记得一起等</span>
+<span class="k">const</span> list2 = <span class="k">await</span> Promise.all(urls.map(fetch));</code></pre>
+
+      <blockquote class="pull reveal" style="margin-top:24px">
+        <i>await</i> 并不会让函数"变慢"，它只对自己所在的那个 async 函数生效。
+        套进回调里，就等于把等待交给了一个没人管的函数——不报错，只是悄悄地什么也没做。
+        <span>—— 这一条我现在能不看笔记讲出来</span>
+      </blockquote>
+    </article>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">04</span>
+      <h2>三种不该直接问的时候</h2>
+      <p>不是所有卡住都值得立刻求助，有些问法会直接把学习效果抵消掉</p>
+    </div>
+
+    <div class="asks">
+      <article class="ask reveal">
+        <span class="ask-idx">CASE 01 · 第一次见</span>
+        <h4>刚接触一个新概念</h4>
+        <p>一上来就要完整实现，拿到的是一份自己念不顺的代码。先看二十分钟文档，再来对答案。</p>
+        <div class="ask-q bad"><em>× 别这样</em><s>帮我写一个完整的 XX 实现，能跑就行。</s></div>
+        <div class="ask-q good"><em>✓ 该这样</em>我理解 XX 是这么工作的：……。这个理解哪里偏了？漏了什么前提？</div>
+      </article>
+
+      <article class="ask reveal d1">
+        <span class="ask-idx">CASE 02 · 报错</span>
+        <h4>报错信息看不懂</h4>
+        <p>栈顶三行往往已经说了答案。先自己读一遍、给出猜测，再让它验证——这样下次同类错误能自己认出来。</p>
+        <div class="ask-q bad"><em>× 别这样</em><s>（贴一大段报错）这怎么改？</s></div>
+        <div class="ask-q good"><em>✓ 该这样</em>我猜是 A 这里类型不对，因为报错指向第 3 行。帮我验证这个猜测，错了指出来。</div>
+      </article>
+
+      <article class="ask reveal d2">
+        <span class="ask-idx">CASE 03 · 作业</span>
+        <h4>课程作业本身</h4>
+        <p>整段代写既违反学术要求，也把练习机会一起送走了。让它检查我的解法、解释思路，是可以的。</p>
+        <div class="ask-q bad"><em>× 别这样</em><s>这是题目，直接给我能提交的完整代码。</s></div>
+        <div class="ask-q good"><em>✓ 该这样</em>这是我写的版本。边界情况漏了哪些？复杂度还能不能降一档？</div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">05</span>
       <h2>取得的效果</h2>
       <p>效率上来了，但更重要的是"敢读"了</p>
     </div>

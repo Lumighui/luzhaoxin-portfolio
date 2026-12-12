@@ -309,9 +309,41 @@
   </div>
 </section>
 
+<section id="gradcheck">
+  <div class="sec-head">
+    <span class="num">06</span>
+    <h2>反向传播算得对吗</h2>
+  </div>
+  <p class="sec-lead">
+    上面所有训练都建立在一个假设上：手写的那套反向传播算出来的梯度是对的。
+    这个假设不能靠"看起来收敛了"来证明——收敛也可能是在错的方向上慢慢挪。
+    真正的检验只有一种：拿解析梯度去和数值梯度比。
+  </p>
+
+  <div class="card gv-card">
+    <div class="card-label">中心差分 vs 解析梯度<span class="hint">同一批 200 条样本 · 同一组权重</span></div>
+    <p class="gv-explain">
+      数值梯度用 <code>∂L/∂w ≈ (L(w+ε) − L(w−ε)) / 2ε</code> 硬算，ε = 1e-4，完全不碰反向传播的代码；
+      解析梯度取自手写的链式法则。两者都对，才算真的对。
+    </p>
+    <div class="gv-table-wrap">
+      <table class="gv-table" id="gvTable"></table>
+    </div>
+    <div class="gv-actions">
+      <button class="gv-btn" id="gvRerun">换一组权重重算</button>
+      <span class="gv-verdict" id="gvVerdict">—</span>
+    </div>
+    <p class="gv-foot">
+      相对误差定义为 <code>|解析 − 数值| / (|解析| + |数值|)</code>。浮点误差的量级在 1e-7 左右，
+      所以 1e-5 以下就可以认为两种算法给出的是同一个梯度。
+    </p>
+  </div>
+</section>
+
 <footer>
   <span>87 个参数 · 960 条样本 · 纯前端 · 无第三方库</span>
   <span>数据由固定随机种子生成，刷新后结果一致</span>
+  <span>梯度检验：解析梯度 vs 中心差分</span>
 </footer>
 
 </main>

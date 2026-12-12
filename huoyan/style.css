@@ -1009,3 +1009,58 @@ code {
   .brand-en { display: none; }
   .static-banner { padding: 7px 14px; font-size: 10.5px; align-items: flex-start; }
 }
+
+/* ---------- 场景参数面板（选场景 = 换一组真实生效的引擎参数） ---------- */
+.scenario-params {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid rgba(255, 255, 255, .07);
+}
+.scenario-params:empty { display: none; }
+.sp-title {
+  font-size: 11.5px;
+  letter-spacing: .04em;
+  color: var(--muted, #8b93a7);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+.sp-row {
+  display: grid;
+  grid-template-columns: 76px 58px 1fr;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 12.5px;
+}
+.sp-k { color: #aab3c5; }
+.sp-v { color: #6ee7a8; font-weight: 600; }
+.sp-n { color: #6b7488; font-size: 11.5px; }
+
+/* ---------- 真值对照 chip ---------- */
+.gt-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 2px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+.gt-chip[hidden] { display: none; }
+.gt-chip .gt-k { color: #7b8496; font-size: 11.5px; }
+.gt-chip .gt-t { color: #cfd6e4; letter-spacing: .06em; }
+.gt-chip .gt-g { letter-spacing: .06em; }
+.gt-chip .gt-a { font-weight: 700; }
+.gt-chip.ok .gt-g, .gt-chip.ok .gt-a { color: #4fd18b; }
+.gt-chip.warn .gt-g, .gt-chip.warn .gt-a { color: #f2a93b; }
+.gt-chip.bad .gt-g, .gt-chip.bad .gt-a { color: #ff7a70; }
+.ok-text { color: #4fd18b; }
+.warn-text { color: #f2a93b; }
+.bad-text { color: #ff7a70; }
+.head-right { display: flex; align-items: center; gap: 8px; }
+.btn.tiny { padding: 4px 9px; font-size: 11.5px; border-radius: 7px; }

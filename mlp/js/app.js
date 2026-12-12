@@ -612,4 +612,112 @@
   }
 
   document.addEventListener('DOMContentLoaded', init);
+
+  /* ---------- 06 梯度检验：解析梯度 vs 中心差分 ---------- */
+  let gvSeed = 20261212;
+
+  function sci(v) {
+    if (!isFinite(v)) return '—';
+    const a = Math.abs(v);
+    if (a === 0) return '0';
+    if (a >= 1e-2 && a < 1e4) return v.toFixed(4);
+    return v.toExponential(3);
+  }
+
+  function runGradCheck(seed) {
+    const table = $('gvTable');
+    const verdict = $('gvVerdict');
+    if (!table || !state.ds) return;
+
+    const data = state.ds.train.slice(0, 200);
+    const net = new M.Network([8, 6, 4, 1], seed);
+
+    /* 解析梯度：完全走手写的反向传播 */
+    const grads = net._makeGrads();
+    const lossAcc = { sum: 0 };
+    data.forEach((d) => net._accumulate(d.x, d.label, grads, lossAcc));
+
+    const eps = 1e-4;
+    const rows = [];
+    const picks = [
+      [0, 0, 0], [0, 2, 5],
+      [1, 1, 0], [1, 3, 4],
+      [2, 0, 2]
+    ];
+
+    picks.forEach(function (q) {
+      const l = q[0], o = q[1], i = q[2];
+      const L = net.layers[l];
+      const w0 = L.W[o][i];
+      L.W[o][i] = w0 + eps;
+      const lp = net.loss(data);
+      L.W[o][i] = w0 - eps;
+      const lm = net.loss(data);
+      L.W[o][i] = w0;
+      const num = (lp - lm) / (2 * eps);
+      const ana = grads[l].W[o][i] / data.length;
+      rows.push({ name: 'W' + l + '[' + o + '][' + i + ']', ana: ana, num: num });
+    });
+
+    /* 顺手查一个偏置项：偏置没有输入权重打折，最容易写错 */
+    (function () {
+      const l = 2, o = 0;
+      const L = net.layers[l];
+      const b0 = L.b[o];
+      L.b[o] = b0 + eps;
+      const lp = net.loss(data);
+      L.b[o] = b0 - eps;
+      const lm = net.loss(data);
+      L.b[o] = b0;
+      rows.push({
+        name: 'b' + l + '[' + o + ']',
+        ana: grads[l].B[o] / data.length,
+        num: (lp - lm) / (2 * eps)
+      });
+    })();
+
+    let maxErr = 0;
+    rows.forEach(function (r) {
+      r.err = Math.abs(r.ana - r.num) / Math.max(1e-9, Math.abs(r.ana) + Math.abs(r.num));
+      if (r.err > maxErr) maxErr = r.err;
+    });
+
+    let html = '<thead><tr><th style="width:110px">参数</th><th style="width:120px">解析梯度</th>' +
+      '<th style="width:120px">数值梯度</th><th>相对误差</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      const cls = r.err < 1e-5 ? 'good' : r.err < 1e-3 ? 'ok' : 'bad';
+      html += '<tr>' +
+        '<td class="name">' + r.name + '</td>' +
+        '<td>' + sci(r.ana) + '</td>' +
+        '<td>' + sci(r.num) + '</td>' +
+        '<td class="err ' + cls + '">' + r.err.toExponential(2) + '</td>' +
+        '</tr>';
+    });
+    table.innerHTML = html + '</tbody>';
+
+    if (verdict) {
+      verdict.className = 'gv-verdict ' + (maxErr < 1e-5 ? 'good' : maxErr < 1e-3 ? '' : 'bad');
+      verdict.textContent = maxErr < 1e-5
+        ? '两种算法一致 · 最大相对误差 ' + maxErr.toExponential(1) + ' → 反向传播是对的'
+        : maxErr < 1e-3
+          ? '基本一致 · 最大相对误差 ' + maxErr.toExponential(1) + '（多数情况下是 h 取得不够小，或权重接近拐点）'
+          : '不一致 · 最大相对误差 ' + maxErr.toExponential(1) + ' → 链式法则某处写错了';
+    }
+  }
+
+  const gvBtn = $('gvRerun');
+  if (gvBtn) {
+    gvBtn.addEventListener('click', function () {
+      gvSeed = (gvSeed * 1664525 + 1013904223) >>> 0;
+      runGradCheck(gvSeed);
+    });
+  }
+
+  /* init() 自己挂在 DOMContentLoaded 上，谁先谁后不好保证：轮询等数据就位 */
+  (function bootGradCheck(tries) {
+    if (state.ds) { runGradCheck(gvSeed); return; }
+    if (tries > 40) return;
+    setTimeout(function () { bootGradCheck(tries + 1); }, 80);
+  })(0);
+
 })();

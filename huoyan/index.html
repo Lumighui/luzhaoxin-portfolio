@@ -66,6 +66,7 @@
       </div>
       <div class="scenarios" id="scenarios"></div>
       <div class="scenario-note" id="scenarioNote"></div>
+      <div class="scenario-params" id="scenarioParams"></div>
     </div>
 
   </section>
@@ -122,12 +123,17 @@
     <div class="panel result-panel" id="resultPanel">
       <div class="panel-head">
         <h2>识别结论</h2>
-        <span class="status-badge" id="statusBadge">等待输入</span>
+        <div class="head-right">
+          <button class="btn tiny" id="refToggle" hidden>参考结果</button>
+          <span class="status-badge" id="statusBadge">等待输入</span>
+        </div>
       </div>
 
       <div class="plate-display" id="plateDisplay">
         <span class="plate-placeholder">—— · ——</span>
       </div>
+
+      <div class="gt-chip" id="gtChip" hidden></div>
 
       <div class="conf-block">
         <div class="conf-head">
@@ -210,6 +216,21 @@
   </div>
 
   <div id="metricsBody" hidden>
+    <section class="panel" id="liveSelfPanel">
+      <div class="panel-head">
+        <h2>浏览器端引擎自评</h2>
+        <span class="hint" id="liveMeta">等待触发…</span>
+      </div>
+      <div class="metric-cards" id="liveCards"></div>
+      <div class="table-wrap">
+        <table class="data-table" id="liveTable"></table>
+      </div>
+      <p class="panel-foot">
+        这一栏是当场算出来的：在你自己的浏览器里把 9 张样例重新推理一遍，再拿引擎输出和参考真值逐位比对。
+        下面几节是离线评测报告（同一套算法思路的 Python 参考实现），两者之间的差距，就是「纯前端、无权重、单线程」要付的代价。
+      </p>
+    </section>
+
     <section class="panel">
       <div class="panel-head">
         <h2>指标总览</h2>
@@ -475,6 +496,7 @@ t* = argmin_t C(t)                  t* 就是该场景该用的阈值</pre>
 </main>
 
 <div class="toast" id="toast"></div>
+<script src="engine.js"></script>
 <script src="api-static.js"></script>
 <script src="app.js"></script>
 </body>

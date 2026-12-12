@@ -46,6 +46,25 @@
     </p>
   </header>
 
+  <div class="timebar reveal">
+    <div class="tb-top">
+      <span class="tb-title">TIME SPENT · 时间到底花在哪</span>
+      <span class="tb-note">动手写代码的时间不到两成，剩下全在判断、验收和返工</span>
+    </div>
+    <div class="tb-track">
+      <div class="tb-seg" style="--w:25%;--bg:rgba(139,120,255,.36)"><b>25%</b><span>想清楚 · 大纲</span></div>
+      <div class="tb-seg" style="--w:15%;--bg:rgba(139,120,255,.2)"><b>15%</b><span>让 AI 生成</span></div>
+      <div class="tb-seg" style="--w:45%;--bg:rgba(139,120,255,.52)"><b>45%</b><span>验收与返工</span></div>
+      <div class="tb-seg" style="--w:15%;--bg:rgba(255,255,255,.09)"><b>15%</b><span>补素材 · 文案</span></div>
+    </div>
+    <div class="tb-legend">
+      <span style="--bg:rgba(139,120,255,.36)"><i></i>想清楚 · 大纲 25%</span>
+      <span style="--bg:rgba(139,120,255,.2)"><i></i>让 AI 生成 15%</span>
+      <span style="--bg:rgba(139,120,255,.52)"><i></i>验收与返工 45%</span>
+      <span style="--bg:rgba(255,255,255,.09)"><i></i>补素材 · 文案 15%</span>
+    </div>
+  </div>
+
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">01</span>
@@ -221,6 +240,130 @@
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">04</span>
+      <h2>协作实况</h2>
+      <p>一次真实的来回：一个我自己看不出来的 bug</p>
+    </div>
+
+    <article class="flow-block reveal">
+      <div class="fb-head">
+        <div class="fb-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4L4 21l1.1-4.1A8.4 8.4 0 1 1 21 11.5z"/></svg>
+        </div>
+        <h3>移动端横向溢出</h3>
+        <span class="fb-note">桌面完全正常，手机上却能拖出一截白边</span>
+      </div>
+
+      <div class="dlg">
+        <div class="dlg-row">
+          <div class="dlg-ava">我</div>
+          <div class="dlg-bub">
+            <div class="dlg-meta">ME · 19:42</div>
+            手机（390 宽）上首页右边能横向拖出一截空白，桌面怎么缩都看不出来。我先怀疑是图片没约束宽度。
+          </div>
+        </div>
+
+        <div class="dlg-row ai">
+          <div class="dlg-ava">AI</div>
+          <div class="dlg-bub">
+            <div class="dlg-meta">WORKBUDDY · 19:43</div>
+            不是图片。装饰层用了 <i>width:140%</i> 定位，父级没有裁切，溢出的部分把文档撑宽了。
+            给父级加 <i>overflow-x:clip</i> 就行，比 <i>hidden</i> 安全——它不会额外生成滚动容器。
+          </div>
+        </div>
+
+        <div class="dlg-row">
+          <div class="dlg-ava">我</div>
+          <div class="dlg-bub">
+            <div class="dlg-meta">ME · 19:47</div>
+            加了之后确实不溢出了，但背景图的固定定位失效了，滚动时背景跟着跑。
+          </div>
+        </div>
+
+        <div class="dlg-row ai">
+          <div class="dlg-ava">AI</div>
+          <div class="dlg-bub">
+            <div class="dlg-meta">WORKBUDDY · 19:47</div>
+            对，<i>clip</i> 会连带裁掉 <i>position:fixed</i> 的后代。拆开处理：装饰层留在容器里被裁，
+            背景层挂到 <i>body</i> 上不参与裁切，两层分开就都满足了。
+          </div>
+        </div>
+
+        <div class="dlg-verdict">结果：横向溢出消失，背景仍然铺满 · 用时 6 分钟</div>
+      </div>
+    </article>
+
+    <blockquote class="pull reveal" style="margin-top:26px">
+      这一轮真正学到的是提问方式：先给复现条件（机型 + 宽度 + 现象），再要方案。
+      只说"手机上有点问题"，AI 只能陪着猜。
+      <span>—— 描述问题的精度，决定回答的精度</span>
+    </blockquote>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">05</span>
+      <h2>翻过车的地方</h2>
+      <p>四个真实事故：症状、原因、最后怎么改的</p>
+    </div>
+
+    <div class="pits">
+      <article class="pit reveal">
+        <div class="pit-top">
+          <span class="pit-tag">白屏</span>
+          <span class="pit-sev">BLOCKER</span>
+        </div>
+        <h4>AI 引用了一个根本不存在的组件路径</h4>
+        <div class="pit-rows">
+          <div class="pit-row"><b>症状</b><span>页面整片空白，控制台一条 <i>Cannot find module</i>，看不出是哪儿引的。</span></div>
+          <div class="pit-row"><b>原因</b><span>模型按记忆编了一个"应该存在"的路径，而不是先看我真实的目录结构。</span></div>
+          <div class="pit-row fix"><b>改法</b><span>每次开工先把文件树贴给它，并明写"只准引用列表里已有的文件"；改完必跑一次构建，不靠肉眼。</span></div>
+        </div>
+      </article>
+
+      <article class="pit reveal d1">
+        <div class="pit-top">
+          <span class="pit-tag">掉帧</span>
+          <span class="pit-sev">PERF</span>
+        </div>
+        <h4>动效很好看，手机上直接卡成幻灯片</h4>
+        <div class="pit-rows">
+          <div class="pit-row"><b>症状</b><span>桌面顺滑，中端手机上滚动一卡一卡，动画还会跳帧。</span></div>
+          <div class="pit-row"><b>原因</b><span>同时跑了四个 <i>requestAnimationFrame</i>，还叠了大面积 <i>blur</i> 滤镜——每个都在抢主线程和合成层。</span></div>
+          <div class="pit-row fix"><b>改法</b><span>合成一个主循环统一分发；动画只动 <i>transform / opacity</i>；移动端按条件关掉模糊与背景纹理。</span></div>
+        </div>
+      </article>
+
+      <article class="pit reveal d2">
+        <div class="pit-top">
+          <span class="pit-tag">连带塌</span>
+          <span class="pit-sev">REGRESSION</span>
+        </div>
+        <h4>改了 A 页，B 页跟着塌了</h4>
+        <div class="pit-rows">
+          <div class="pit-row"><b>症状</b><span>调好一个卡片样式，另一个页面的列表突然错位。</span></div>
+          <div class="pit-row"><b>原因</b><span>两页共用了同一个类名，后写的那条把它覆盖了。谁都没错，只是没说清归谁。</span></div>
+          <div class="pit-row fix"><b>改法</b><span>类名带上页面前缀，公共部分单独抽成基础层；每改一次都跑一遍全站巡检，而不是只看当前页。</span></div>
+        </div>
+      </article>
+
+      <article class="pit reveal d3">
+        <div class="pit-top">
+          <span class="pit-tag">空话</span>
+          <span class="pit-sev">CONTENT</span>
+        </div>
+        <h4>PPT 每页都很满，但讲的时候说不出重点</h4>
+        <div class="pit-rows">
+          <div class="pit-row"><b>症状</b><span>排版挺漂亮，一页十几个要点，台下的人记不住任何一个。</span></div>
+          <div class="pit-row"><b>原因</b><span>我让它"把内容再丰富一点"。模型很听话地补了一堆正确的废话。</span></div>
+          <div class="pit-row fix"><b>改法</b><span>先写死每页那一句话，再让 AI 补支撑它的证据；撑不起这句话的素材，一律删掉。</span></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head reveal">
+      <span class="sec-num">06</span>
       <h2>取得的效果</h2>
       <p>不吹，都是能拿出来给人看的东西</p>
     </div>
