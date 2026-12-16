@@ -1,33 +1,35 @@
 /* ============================================================
-   火眼金睛 · 浏览器端实时车牌识别引擎 (v2)
+   火眼金睛 · 浏览器端实时车牌识别引擎 (v3)
    ------------------------------------------------------------
    全流程纯前端，无后端、无模型权重下载：
-     质量预检 → 车牌定位（颜色先验 + 边缘兜底）→ 角度矫正
-     → 多假设二值化 → 垂直投影切分 → 模板匹配识别
+     质量预检 → 车牌定位（底色掩膜 + 旋转矩形 + 边缘兜底）
+     → 倾角精修裁切 → 底色专用通道 + 自动极性二值化
+     → 连通域清洗 + 投影切分 → 烘焙模板匹配识别
      → 版式约束纠错 → 场景阈值决策
 
-   与 v1（离线回放 Python 结果）的区别：这里每一个数字都是当前
-   这张图当场算出来的，所以用户可以上传自己的照片。
+   v3 相对于 v2 的关键变化：
+     1) 检测不再假设车牌水平：用颜色连通域的主轴求「旋转矩形」，
+        侧翻 90° 的车牌也能拿到正确长宽比；倾斜角超出场景容忍度才扣分。
+     2) 裁切后做一次小角度搜索（垂直投影最锐者胜），抵消主轴角偏差。
+     3) 二值化按车牌底色选通道（蓝/黄看红通道、绿看绿通道）并自动定极性，
+        不再对深色夜景牌、偏色绿牌一律用灰度 Otsu。
+     4) 模板由 templates.js 预烘焙（多字体），不依赖访客设备字体。
+     5) 识别同时返回每个位置的次优候选，供页面做人工纠错。
    ============================================================ */
 (function (root) {
   'use strict';
 
   /* ---------------------------------------------------------- 字符集 */
   var PROVINCE = '京津冀晋蒙辽吉黑沪苏浙皖闽赣鲁豫鄂湘粤桂琼渝川贵云藏陕甘青宁新';
-  /* 版式先验：使 / 领 是唯一出现在首位的非省份字（使领馆牌）；
-     警 / 学 / 挂 / 港 / 澳 只会出现在末位（京A1234警、粤A1234学…）。
-     早先把它们混进首位候选集，会把「皖」读成「警」——字形确实像，
-     但版式上根本不该出现在这个位置。这是纯规则就能避免的错。 */
   var EMBASSY = '使领';
   var SUFFIX = '学警挂港澳';
-  var LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';      // 车牌不用 I / O
+  var LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';      /* 车牌不用 I / O */
   var DIGITS = '0123456789';
   var ALNUM = DIGITS + LETTERS;
 
   var POS0 = PROVINCE + EMBASSY;
   var POS1 = LETTERS;
   var POSN = ALNUM;
-  var POSLAST = ALNUM + SUFFIX;                  // 仅 7 位牌的末位放开
 
   /* 形近字混淆表：只在「该位不合法」时才会用到，绝不全局替换 */
   var CONFUSE = {
@@ -40,8 +42,8 @@
   };
 
   /* ---------------------------------------------------------- 场景参数
-     这就是「换场景 = 换模型参数」的那张表。切场景时真正参与计算的
-     是这些数字，不是装饰。 */
+     选场景 = 换一组真正参与计算的数字：阈值工作点、最小车牌高、
+     容忍倾角、启用底色、二值化假设路数、锐化强度。 */
   var SCENARIOS = {
     checkpoint: {
       key: 'checkpoint',
@@ -70,7 +72,7 @@
       min_plate_height: 24,
       max_plates: 1,
       accept_ambiguous: false,
-      angle_tolerance: 25,
+      angle_tolerance: 28,
       colors: ['blue', 'yellow', 'green'],
       variants: 3,
       sharpen: 0.55,
@@ -88,7 +90,7 @@
       min_plate_height: 16,
       max_plates: 1,
       accept_ambiguous: true,
-      angle_tolerance: 40,
+      angle_tolerance: 45,
       colors: ['blue', 'yellow', 'green', 'white'],
       variants: 4,
       sharpen: 0.8,
@@ -106,11 +108,10 @@
       min_plate_height: 20,
       max_plates: 4,
       accept_ambiguous: true,
-      angle_tolerance: 32,
+      angle_tolerance: 38,
       colors: ['blue', 'yellow', 'green', 'white'],
       variants: 3,
       sharpen: 0.6,
-      min_char_conf: 0.4,
       target_er: 0.005,
       target_rr: 0.01,
       business_logic: '不确定的进复核队列，不直接丢弃，也不直接采信'
@@ -120,6 +121,8 @@
   /* ---------------------------------------------------------- 小工具 */
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function now() { return (root.performance && performance.now) ? performance.now() : Date.now(); }
+  function deg(rad) { return rad * 180 / Math.PI; }
+  function rad(d) { return d * Math.PI / 180; }
 
   function makeCanvas(w, h) {
     var c = document.createElement('canvas');
@@ -177,48 +180,9 @@
     return a;
   }
 
-  /* 横向拉长：让车牌内部的字符缝隙被填平，整块牌变成一个连通域 */
   function closeH(mask, w, h, r) {
     var a = windowFilter(mask, w, h, r, true, true);
     return windowFilter(a, w, h, r, false, true);
-  }
-
-  /* ---------------------------------------------------------- 连通域 */
-  function label(mask, w, h, minArea) {
-    var seen = new Uint8Array(w * h);
-    var stack = new Int32Array(w * h);
-    var comps = [];
-    for (var i = 0; i < w * h; i++) {
-      if (!mask[i] || seen[i]) continue;
-      var sp = 0;
-      stack[sp++] = i;
-      seen[i] = 1;
-      var area = 0, x0 = w, y0 = h, x1 = 0, y1 = 0, sumX = 0, sumY = 0, sumXX = 0, sumYY = 0, sumXY = 0;
-      while (sp > 0) {
-        var p = stack[--sp];
-        var px = p % w, py = (p / w) | 0;
-        area++;
-        if (px < x0) x0 = px; if (px > x1) x1 = px;
-        if (py < y0) y0 = py; if (py > y1) y1 = py;
-        sumX += px; sumY += py; sumXX += px * px; sumYY += py * py; sumXY += px * py;
-        if (px > 0 && mask[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
-        if (px < w - 1 && mask[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
-        if (py > 0 && mask[p - w] && !seen[p - w]) { seen[p - w] = 1; stack[sp++] = p - w; }
-        if (py < h - 1 && mask[p + w] && !seen[p + w]) { seen[p + w] = 1; stack[sp++] = p + w; }
-      }
-      if (area < minArea) continue;
-      var bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-      var mx = sumX / area, my = sumY / area;
-      var vx = sumXX / area - mx * mx, vy = sumYY / area - my * my;
-      var cxy = sumXY / area - mx * my;
-      var angle = 0.5 * Math.atan2(2 * cxy, (vx - vy) || 1e-6);
-      comps.push({
-        area: area, x0: x0, y0: y0, x1: x1, y1: y1, w: bw, h: bh,
-        cx: mx, cy: my, angle: angle * 180 / Math.PI,
-        fill: area / (bw * bh)
-      });
-    }
-    return comps;
   }
 
   function iou(a, b) {
@@ -236,21 +200,183 @@
     for (var i = 0; i < list.length; i++) {
       var keep = true;
       for (var j = 0; j < out.length; j++) {
-        if (iou(list[i], out[j]) > thr) { keep = false; break; }
+        if (iou(list[i].box, out[j].box) > thr) { keep = false; break; }
       }
       if (keep) out.push(list[i]);
     }
     return out;
   }
 
-  /* ---------------------------------------------------------- HSV 掩膜 */
+  /* ---------------------------------------------------------- 连通域
+     与 v2 的差别：同时统计二阶矩，并保留像素索引，用来求「旋转矩形」。 */
+  function labelComps(mask, w, h, minArea, withPixels) {
+    var seen = new Uint8Array(w * h);
+    var stack = new Int32Array(w * h);
+    var comps = [];
+    for (var i = 0; i < w * h; i++) {
+      if (!mask[i] || seen[i]) continue;
+      var sp = 0;
+      stack[sp++] = i;
+      seen[i] = 1;
+      var area = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+      var sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      var pixels = withPixels ? [] : null;
+      while (sp > 0) {
+        var p = stack[--sp];
+        var px = p % w, py = (p / w) | 0;
+        area++;
+        if (px < x0) x0 = px; if (px > x1) x1 = px;
+        if (py < y0) y0 = py; if (py > y1) y1 = py;
+        sx += px; sy += py; sxx += px * px; syy += py * py; sxy += px * py;
+        if (pixels) pixels.push(p);
+        if (px > 0 && mask[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+        if (px < w - 1 && mask[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+        if (py > 0 && mask[p - w] && !seen[p - w]) { seen[p - w] = 1; stack[sp++] = p - w; }
+        if (py < h - 1 && mask[p + w] && !seen[p + w]) { seen[p + w] = 1; stack[sp++] = p + w; }
+      }
+      if (area < minArea) continue;
+      var mx = sx / area, my = sy / area;
+      var vx = sxx / area - mx * mx, vy = syy / area - my * my, cxy = sxy / area - mx * my;
+      var angle = 0.5 * Math.atan2(2 * cxy, (vx - vy) || 1e-6);
+      comps.push({
+        area: area, x0: x0, y0: y0, x1: x1, y1: y1, w: x1 - x0 + 1, h: y1 - y0 + 1,
+        cx: mx, cy: my, angle: angle, pixels: pixels,
+        fill: area / ((x1 - x0 + 1) * (y1 - y0 + 1))
+      });
+    }
+    return comps;
+  }
+
+  /* 最小面积外接矩形：比 PCA 稳，侧翻 90° 或毛边多的连通域也不会把方向带偏。
+     在 0~180° 粗扫 3° + 细扫 0.5°，用像素坐标直接求投影跨度。 */
+  function minAreaRect(comp, w) {
+    var px = comp.pixels, n = px.length;
+    var step = Math.max(1, Math.floor(n / 700));
+    var xs = [], ys = [];
+    for (var i = 0; i < n; i += step) { var p = px[i]; xs.push(p % w); ys.push((p / w) | 0); }
+    var bestA = 0, bestArea = 1e18;
+    function scan(a, from, to, inc) {
+      for (var d = from; d <= to; d += inc) {
+        var c = Math.cos(rad(d)), s = Math.sin(rad(d));
+        var u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+        for (var k = 0; k < xs.length; k++) {
+          var u = xs[k] * c + ys[k] * s, v = -xs[k] * s + ys[k] * c;
+          if (u < u0) u0 = u; if (u > u1) u1 = u;
+          if (v < v0) v0 = v; if (v > v1) v1 = v;
+        }
+        var area = (u1 - u0) * (v1 - v0);
+        if (area < bestArea) { bestArea = area; bestA = d; }
+      }
+    }
+    scan(0, 0, 177, 3);
+    scan(0, bestA - 3, bestA + 3, 0.5);
+    var c2 = Math.cos(rad(bestA)), s2 = Math.sin(rad(bestA));
+    var a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (var j = 0; j < n; j++) {
+      var q = px[j], x = q % w, y = (q / w) | 0;
+      var uu = x * c2 + y * s2, vv = -x * s2 + y * c2;
+      if (uu < a0) a0 = uu; if (uu > a1) a1 = uu;
+      if (vv < b0) b0 = vv; if (vv > b1) b1 = vv;
+    }
+    var L = a1 - a0, H = b1 - b0;
+    /* 中心直接用当前坐标系算，任何角度归一化都不影响中心点 */
+    var uc = (a0 + a1) / 2, vc = (b0 + b1) / 2;
+    var cx = uc * c2 - vc * s2, cy = uc * s2 + vc * c2;
+    var d2 = bestA;
+    if (L < H) { var t = L; L = H; H = t; d2 += 90; }
+    while (d2 <= -90) d2 += 180;
+    while (d2 > 90) d2 -= 180;
+    var ang = rad(d2);
+    return { cx: cx, cy: cy, L: L, H: H, ang: ang, deg: d2, c: Math.cos(ang), s: Math.sin(ang) };
+  }
+
+  /* 候选区「像不像一块车牌」：把候选按旋转矩形裁出来，二值化后看列投影能切出
+     几段字符状墨迹、墨迹占比是否在合理区间。格栅、车身、背景色块的横条纹
+     在这里会被刷掉——这是颜色先验最容易踩的坑（橙光下的白色车身会被当成黄牌）。 */
+  function candidateLikeness(img, w, h, cand) {
+    var ar = clamp(cand.L / cand.H, 2.2, 4.0);
+    var oH = 44, oW = Math.round(oH * ar);
+    var cv = warpRect(img, w, h, cand.cx, cand.cy, cand.L, cand.H, cand.ang, oW, oH, 1.0, 1.05);
+    var d = cv.getContext('2d').getImageData(0, 0, oW, oH).data;
+    var g = channelOf(d, oW, oH, cand.kind === 'edge' ? 'gray' : cand.kind);
+    var thr = otsu(g), light;
+    if (cand.kind === 'edge' || cand.kind === 'white') {
+      var cnt = 0;
+      for (var i = 0; i < g.length; i++) if (g[i] > thr) cnt++;
+      var rLight = cnt / g.length;
+      light = Math.abs(rLight - 0.22) < Math.abs((1 - rLight) - 0.22);
+    } else light = inkIsLight(cand.kind);
+    var bin = makeBin(g, thr, light);
+
+    var col = new Float32Array(oW), row = new Float32Array(oH), ink = 0;
+    for (var y = 0; y < oH; y++) {
+      for (var x = 0; x < oW; x++) {
+        if (bin[y * oW + x]) { col[x]++; row[y]++; ink++; }
+      }
+    }
+    /* 只取中间一段：上下边缘容易混进保险杠、车身、阴影，会把字符段粘连或垫高底噪 */
+    var y0 = Math.round(oH * 0.13), y1 = oH - y0;
+    var bandInk = 0;
+    for (var y2 = y0; y2 < y1; y2++) bandInk += row[y2];
+    var inkRatio = bandInk / (oW * (y1 - y0));
+    if (inkRatio < 0.03 || inkRatio > 0.55) return { runs: 0, ink: +inkRatio.toFixed(3), score: 0 };
+
+    var sm = new Float32Array(oW);
+    for (var j = 0; j < oW; j++) {
+      var seg = 0;
+      for (var yy2 = Math.max(0, j - 1); yy2 <= Math.min(oW - 1, j + 1); yy2++) {
+        for (var yb = y0; yb < y1; yb++) if (bin[yb * oW + yy2]) seg++;
+      }
+      sm[j] = (seg / 4);
+    }
+    var mx = 0;
+    for (var m = 0; m < oW; m++) if (sm[m] > mx) mx = sm[m];
+    var th = Math.max(1.1, mx * 0.16);
+    var runs = 0, inRun = false, runW = 0, wide = 0, narrow = 0, widthSum = 0;
+    for (var k = 0; k <= oW; k++) {
+      var on = k < oW && sm[k] > th;
+      if (on) { if (!inRun) { inRun = true; runW = 0; } runW++; }
+      else if (inRun) {
+        inRun = false;
+        if (runW >= 1) {
+          runs++; widthSum += runW;
+          var exp = (oW / 7.4);
+          if (runW > exp * 1.9) wide++;
+          if (runW < exp * 0.38) narrow++;
+        }
+      }
+    }
+    if (runs < 3) return { runs: runs, ink: inkRatio, score: 0.05 };
+    var runScore = 0;
+    [7, 8].forEach(function (n) {
+      var s = 1 - clamp(Math.abs(runs - n) * 0.24, 0, 1);
+      if (runs === n) s = 1;
+      if (s > runScore) runScore = s;
+    });
+    var inkScore = Math.exp(-Math.pow((inkRatio - 0.21) / 0.17, 2));
+    var regScore = 1 - clamp((narrow * 0.5 + wide * 0.7) / 3, 0, 1);
+    var score = clamp(0.58 * runScore + 0.22 * inkScore + 0.20 * regScore, 0, 1);
+    return { runs: runs, ink: +inkRatio.toFixed(3), wide: wide, narrow: narrow, score: score };
+  }
+
+  /* 连通域像素 → 旋转矩形（主轴方向上的紧包围盒） */
+  function orientedBox(comp, w) { return minAreaRect(comp, w); }
+
+  /* 旋转矩形的轴对齐外接框（用于 NMS） */
+  function rectBBox(cx, cy, L, H, c, s, m) {
+    var hl = L / 2 * (m || 1), hh = H / 2 * (m || 1);
+    var ex = Math.abs(hl * c) + Math.abs(hh * s);
+    var ey = Math.abs(hl * s) + Math.abs(hh * c);
+    return { x0: cx - ex, y0: cy - ey, w: ex * 2, h: ey * 2 };
+  }
+
+  /* ---------------------------------------------------------- 底色掩膜 */
   function colorMask(img, w, h, kind, satMin, valMin) {
     var d = img.data, out = new Uint8Array(w * h);
-    var hLo = 0, hHi = 0, wrap = false;
-    if (kind === 'blue') { hLo = 190; hHi = 255; }
-    else if (kind === 'yellow') { hLo = 16; hHi = 55; }
-    else if (kind === 'green') { hLo = 80; hHi = 175; }
-    else if (kind === 'white') { hLo = 0; hHi = 360; wrap = true; }
+    var hLo = 0, hHi = 0;
+    if (kind === 'blue') { hLo = 185; hHi = 265; }
+    else if (kind === 'yellow') { hLo = 11; hHi = 64; }
+    else if (kind === 'green') { hLo = 68; hHi = 185; }
 
     for (var i = 0, p = 0; i < out.length; i++, p += 4) {
       var r = d[p], g = d[p + 1], b = d[p + 2];
@@ -258,18 +384,14 @@
       var mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
       var v = mx / 255;
       if (v < valMin) continue;
-      var delta = mx - mn;
-      var s = mx === 0 ? 0 : delta / mx;
       if (kind === 'white') {
-        /* 白牌（警/军/使）没有色相，只能靠「很亮 + 很淡 + 局部有明显边框」，
-           命中率低，所以权重也低，仅作为兜底 */
-        if (s < 0.14 && v > 0.62) out[i] = 1;
+        if ((mx - mn) / (mx || 1) < satMin && v > 0.60) out[i] = 1;
         continue;
       }
-      if (s < satMin) continue;
+      var delta = mx - mn;
+      if (mx === 0 || delta / mx < satMin) continue;
       var hh;
-      if (delta === 0) hh = 0;
-      else if (mx === r) hh = 60 * (((g - b) / delta) % 6);
+      if (mx === r) hh = 60 * (((g - b) / delta) % 6);
       else if (mx === g) hh = 60 * ((b - r) / delta + 2);
       else hh = 60 * ((r - g) / delta + 4);
       if (hh < 0) hh += 360;
@@ -281,52 +403,53 @@
   /* ---------------------------------------------------------- 检测 */
   function detect(img, w, h, sc) {
     var t0 = now();
-    var minArea = Math.max(320, w * h * 0.00035);
+    var minArea = Math.max(240, w * h * 0.0003);
     var cands = [];
-    var diag = { masks: {}, tried: [] };
+    var diag = { masks: {}, tried: [], counts: {}, edge: false };
 
-    var kinds = sc.colors.slice();
     var params = {
-      blue: [0.34, 0.16],
-      yellow: [0.36, 0.30],
-      green: [0.20, 0.18],
-      white: [0.10, 0.55]
+      blue: [0.24, 0.10],
+      yellow: [0.30, 0.24],
+      green: [0.13, 0.07],
+      white: [0.08, 0.55]
     };
 
-    kinds.forEach(function (kind) {
+    function addCand(ob, fill, kind, source, arCenter) {
+      var ar = ob.L / ob.H;
+      if (ar < 1.70 || ar > 5.40) return;
+      if (ob.H < 11 || ob.L < 30) return;
+      var aspect = Math.exp(-Math.pow(Math.log(ar / arCenter), 2) / 0.20);
+      var sizeScore = clamp(ob.H / 70, 0.15, 1);
+      var fillScore = clamp(1 - Math.abs(fill - 0.72) * 2.2, 0, 1);
+      var geom = 0.50 * aspect + 0.25 * sizeScore + 0.25 * fillScore;
+      if (kind === 'white') geom *= 0.88;
+      cands.push({
+        cx: ob.cx, cy: ob.cy, L: ob.L, H: ob.H, ang: ob.ang, angle: ob.deg,
+        kind: kind, source: source, fill: fill, geom: geom, ar: ar,
+        box: rectBBox(ob.cx, ob.cy, ob.L, ob.H, ob.c, ob.s, 1.0),
+        like: null, score: geom
+      });
+    }
+
+    sc.colors.forEach(function (kind) {
       var p = params[kind] || [0.3, 0.2];
       var m = colorMask(img, w, h, kind, p[0], p[1]);
       diag.masks[kind] = m;
-      var mc = close(m, w, h, kind === 'green' ? 2 : 2);
       diag.tried.push(kind);
-      var comps = label(mc, w, h, minArea);
+      var mc = close(m, w, h, 2);
+      var comps = labelComps(mc, w, h, minArea, true);
+      diag.counts[kind] = comps.length;
       comps.forEach(function (c) {
-        var ar = c.w / c.h;
-        /* 下限不能卡太死：车牌倾斜 30° 时，轴对齐外接框的宽高比会从 3.0
-           掉到 1.3 左右，卡 1.55 就等于把「旋转工况」整类丢掉。
-           这里放到 1.30，靠后面的箭头判断和倾角惩罚去兜。 */
-        if (ar < 1.30 || ar > 6.8) return;
-        if (c.h < 13 || c.w < 30) return;
-        if (c.fill < 0.30) return;
-        /* 车牌内部有大量字符，颜色纯度不会特别高，但也不会是纯色块；
-           给一个宽区间，主要靠长宽比和尺寸排序 */
-        if (c.fill > 0.985 && kind !== 'white') return;
-        var aspect = Math.exp(-Math.pow(Math.log(ar / 3.05), 2) / 0.22);
-        var sizeScore = clamp(c.h / 70, 0.15, 1);
-        var fillScore = clamp(1 - Math.abs(c.fill - 0.72) * 1.8, 0, 1);
-        var score = 0.52 * aspect + 0.26 * sizeScore + 0.22 * fillScore;
-        if (kind === 'white') score *= 0.86;
-        cands.push({
-          x0: c.x0, y0: c.y0, w: c.w, h: c.h, cx: c.cx, cy: c.cy,
-          angle: c.angle, score: score, source: 'color-' + kind, kind: kind
-        });
+        if (c.w < 24 || c.h < 11) return;
+        var ob = minAreaRect(c, w);
+        addCand(ob, c.area / (ob.L * ob.H), kind, 'color-' + kind, kind === 'green' ? 3.25 : 3.12);
       });
     });
 
-    /* 边缘兜底：颜色先验在褪色、夜间、灰阶图上会失效，用「一排竖边」
-       的特征再捞一次。代价是慢，所以只在必要时跑。 */
-    var best = cands.sort(function (a, b) { return b.score - a.score; })[0];
-    if (!best || best.score < 0.66) {
+    /* 颜色候选逐个做「像不像车牌」的核对；边缘兜底始终参与，兜住偏色、夜景、白牌等底色先验失灵的情况 */
+    cands.forEach(function (c) { c.like = candidateLikeness(img, w, h, c); });
+    {
+      diag.edge = true;
       var g = toGray(img, w, h);
       var edge = new Uint8Array(w * h);
       var sum = 0, sum2 = 0, n = 0;
@@ -335,68 +458,75 @@
           var i = y * w + x;
           var gx = Math.abs(g[i + 1] - g[i - 1]);
           var gy = Math.abs(g[i + w] - g[i - w]);
-          var m = gx * 0.8 + gy * 0.2;
-          edge[i] = m > 26 ? 1 : 0;
-          sum += m; sum2 += m * m; n++;
+          var val = gx * 0.8 + gy * 0.2;
+          if (val > 26) edge[i] = 1;
+          sum += val; sum2 += val * val; n++;
         }
       }
       var mean = sum / n, sd = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
-      for (var k = 0; k < w * h; k++) if (edge[k]) edge[k] = 1;
       diag.edgeMean = Math.round(mean); diag.edgeSd = Math.round(sd);
-      var ec = closeH(edge, w, h, 7);
-      var comps2 = label(ec, w, h, minArea);
+      var ec = closeH(edge, w, h, 6);
+      var comps2 = labelComps(ec, w, h, minArea, true);
+      diag.counts.edge = comps2.length;
+      var before = cands.length;
       comps2.forEach(function (c) {
-        var ar = c.w / c.h;
-        if (ar < 1.7 || ar > 6.5) return;
-        if (c.h < 13 || c.w < 34) return;
-        if (c.fill < 0.16) return;
-        var aspect = Math.exp(-Math.pow(Math.log(ar / 3.05), 2) / 0.26);
-        var score = 0.30 * aspect + 0.12 * clamp(c.h / 70, 0.1, 1);
-        cands.push({
-          x0: c.x0, y0: c.y0, w: c.w, h: c.h, cx: c.cx, cy: c.cy,
-          angle: c.angle, score: score, source: 'edge', kind: 'edge'
-        });
+        if (c.w < 34 || c.h < 12) return;
+        var ob = minAreaRect(c, w);
+        addCand(ob, c.area / (ob.L * ob.H), 'edge', 'edge', 3.08);
       });
+      for (var ci = before; ci < cands.length; ci++) cands[ci].like = candidateLikeness(img, w, h, cands[ci]);
     }
 
-    /* 场景里的 angle_tolerance 不是摆设：倾角超出容忍度就按超出量扣分，
-       宁可让决策层拒识，也不要拿一张歪到看不清的图去硬认。 */
     var tol = sc.angle_tolerance || 30;
     cands.forEach(function (c) {
-      var over = Math.abs(c.angle || 0) - tol;
-      if (over > 0) c.score *= Math.max(0.30, 1 - over / 40);
+      var lk = c.like || { score: 0, runs: 0 };
+      c.score = 0.42 * c.geom + 0.58 * lk.score;
+      if (c.kind === 'edge') c.score *= 0.93;
+      var over = Math.abs(c.angle) - tol;
+      if (over > 0) c.score *= Math.max(0.35, 1 - over / 45);
     });
-    var picked = nms(cands, 0.35)
-      .sort(function (a, b) { return b.score - a.score; })
-      .slice(0, Math.max(2, sc.max_plates + 1));
-    return { cands: picked, ms: now() - t0, diag: diag };
+    if (root.HYJJ_DEBUG_ALL) {
+      cands.sort(function (a, b) { return b.score - a.score; });
+      return { cands: cands.slice(0, 40), ms: now() - t0, diag: diag };
+    }
+    var finals = cands.filter(function (c) { return c.like && c.like.score >= 0.20; });
+    /* 只在「同来源同底色」的候选之间做非极大抑制：同一块车牌常同时被颜色先验和
+       边缘兜底命中，二者是互相竞争的假设，都交给后面逐块实读、按读出的质量定胜负。 */
+    var groups = {};
+    finals.forEach(function (c) {
+      var k = c.source + '|' + c.kind;
+      (groups[k] = groups[k] || []).push(c);
+    });
+    var kept = [];
+    Object.keys(groups).forEach(function (k) { kept = kept.concat(nms(groups[k], 0.30)); });
+    kept.sort(function (a, b) { return b.score - a.score; });
+    var limit = Math.min(6, Math.max(3, sc.max_plates + 3));
+    return { cands: kept.slice(0, limit), ms: now() - t0, diag: diag };
   }
 
   /* ---------------------------------------------------------- 旋转裁切 */
-  function warp(img, w, h, cand, outW) {
-    var ang = clamp(cand.angle || 0, -60, 60);
-    var rad = ang * Math.PI / 180;
-    var c = Math.cos(rad), s = Math.sin(rad);
-    /* 把候选框按角度扩一点，防止字符被切掉 */
-    var hw = cand.w / 2 * 1.055, hh = cand.h / 2 * 1.10;
-    var oW = Math.round(outW), oH = Math.round(outW / 3.1);
+  function warpRect(img, w, h, cx, cy, L, H, angRad, oW, oH, mx, my) {
+    var c = Math.cos(angRad), s = Math.sin(angRad);
+    var hl = L / 2 * (mx || 1.02), hh = H / 2 * (my || 1.06);
     var cv = makeCanvas(oW, oH);
     var ctx = cv.getContext('2d');
     var out = ctx.createImageData(oW, oH);
     var od = out.data, sd = img.data;
-
     for (var v = 0; v < oH; v++) {
       var fy = (v / (oH - 1) * 2 - 1) * hh;
       for (var u = 0; u < oW; u++) {
-        var fx = (u / (oW - 1) * 2 - 1) * hw;
-        var sx = cand.cx + fx * c - fy * s;
-        var sy = cand.cy + fx * s + fy * c;
-        var X = clamp(sx, 0, w - 1.001), Y = clamp(sy, 0, h - 1.001);
-        var x0 = X | 0, y0 = Y | 0;
-        var dx = X - x0, dy = Y - y0;
+        var fx = (u / (oW - 1) * 2 - 1) * hl;
+        var sx = cx + fx * c - fy * s;
+        var sy = cy + fx * s + fy * c;
+        var o = (v * oW + u) * 4;
+        if (sx < 0 || sy < 0 || sx > w - 1.001 || sy > h - 1.001) {
+          od[o] = od[o + 1] = od[o + 2] = 12; od[o + 3] = 255;
+          continue;
+        }
+        var x0 = sx | 0, y0 = sy | 0;
+        var dx = sx - x0, dy = sy - y0;
         var p00 = (y0 * w + x0) * 4, p10 = p00 + 4;
         var p01 = p00 + w * 4, p11 = p01 + 4;
-        var o = (v * oW + u) * 4;
         for (var ch = 0; ch < 3; ch++) {
           var top = sd[p00 + ch] * (1 - dx) + sd[p10 + ch] * dx;
           var bot = sd[p01 + ch] * (1 - dx) + sd[p11 + ch] * dx;
@@ -406,29 +536,133 @@
       }
     }
     ctx.putImageData(out, 0, 0);
-
-    /* 上面为了不切字，把候选框外扩了 5.5% / 10%。外扩进来的那一圈其实是
-       车牌外侧的保险杠和竖边，二值化后就是一条贴着边的白柱，会和首/末
-       字符粘成一块，把字压扁。这里把外扩量的 8 成收回去，只留一点余量。 */
-    var mx = Math.round(oW * 0.021), my = Math.round(oH * 0.033);
-    var cw2 = oW - 2 * mx, ch2 = oH - 2 * my;
-    if (mx > 0 && cw2 > 40 && ch2 > 16) {
-      var cv2 = makeCanvas(cw2, ch2);
-      var c2 = cv2.getContext('2d');
-      c2.drawImage(cv, mx, my, cw2, ch2, 0, 0, cw2, ch2);
-      return { canvas: cv2, width: cw2, height: ch2, angle: ang };
-    }
-    return { canvas: cv, width: oW, height: oH, angle: ang };
+    return cv;
   }
 
-  /* ---------------------------------------------------------- 底色纯度 */
+  /* 底色 → 最佳灰度通道：蓝/黄牌背景与字在红通道反差最大，绿牌在绿通道 */
+  function channelOf(data, w, h, kind) {
+    var g = new Float32Array(w * h), d = data;
+    for (var i = 0, p = 0; i < g.length; i++, p += 4) {
+      if (kind === 'blue' || kind === 'yellow') g[i] = d[p];
+      else if (kind === 'green') g[i] = d[p + 1];
+      else g[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+    }
+    return g;
+  }
 
-  /* 车牌是「纯色底 + 高对比字符」：矫正后的灰度直方图强烈双峰。
-     车身、格栅、轮毂这些干扰区是连续灰度，双峰性差。
-     用 Otsu 的类间方差占总方差的比例来衡量，取值 0..1。 */
+  function inkIsLight(kind) { return kind === 'blue'; }
+
+  function otsu(gray) {
+    var hist = new Float64Array(256);
+    for (var k = 0; k < gray.length; k++) hist[clamp(gray[k] | 0, 0, 255)]++;
+    var total = gray.length, sum = 0;
+    for (var t = 0; t < 256; t++) sum += t * hist[t];
+    var sumB = 0, wB = 0, best = -1, thr = 128;
+    for (var t2 = 0; t2 < 256; t2++) {
+      wB += hist[t2];
+      if (!wB) continue;
+      var wF = total - wB;
+      if (!wF) break;
+      sumB += t2 * hist[t2];
+      var mB = sumB / wB, mF = (sum - sumB) / wF;
+      var between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > best) { best = between; thr = t2; }
+    }
+    return thr;
+  }
+
+  function makeBin(gray, thr, lightIsInk) {
+    var bin = new Uint8Array(gray.length);
+    if (lightIsInk) {
+      for (var i = 0; i < gray.length; i++) bin[i] = gray[i] > thr ? 1 : 0;
+    } else {
+      for (var j = 0; j < gray.length; j++) bin[j] = gray[j] <= thr ? 1 : 0;
+    }
+    return bin;
+  }
+
+  /* 分块自适应均值二值化（应对阴影/反光）：按极性输出墨迹为 1 */
+  function adaptiveBin(gray, w, h, lightIsInk, ratio) {
+    var out = new Uint8Array(w * h);
+    var r = Math.max(5, Math.round(h / 5));
+    var intg = new Float64Array((w + 1) * (h + 1));
+    for (var y = 0; y < h; y++) {
+      var rowSum = 0;
+      for (var x = 0; x < w; x++) {
+        rowSum += gray[y * w + x];
+        intg[(y + 1) * (w + 1) + (x + 1)] = intg[y * (w + 1) + (x + 1)] + rowSum;
+      }
+    }
+    for (var y2 = 0; y2 < h; y2++) {
+      var ya = Math.max(0, y2 - r), yb = Math.min(h - 1, y2 + r);
+      for (var x2 = 0; x2 < w; x2++) {
+        var xa = Math.max(0, x2 - r), xb = Math.min(w - 1, x2 + r);
+        var sum = intg[(yb + 1) * (w + 1) + (xb + 1)] - intg[ya * (w + 1) + (xb + 1)]
+          - intg[(yb + 1) * (w + 1) + xa] + intg[ya * (w + 1) + xa];
+        var mean = sum / ((yb - ya + 1) * (xb - xa + 1));
+        var v = gray[y2 * w + x2];
+        out[y2 * w + x2] = lightIsInk ? (v > mean * ratio ? 1 : 0) : (v < mean * ratio ? 1 : 0);
+      }
+    }
+    return out;
+  }
+
+  /* 对比度拉伸 + unsharp（对指定通道增强） */
+  function enhanceChannel(gray, w, h, amount) {
+    var lo = 0, hi = 255, n = gray.length;
+    var hist = new Float64Array(256);
+    for (var k = 0; k < n; k++) hist[clamp(gray[k] | 0, 0, 255)]++;
+    var acc = 0;
+    for (var a = 0; a < 256; a++) { acc += hist[a]; if (acc > n * 0.02) { lo = a; break; } }
+    acc = 0;
+    for (var b = 255; b >= 0; b--) { acc += hist[b]; if (acc > n * 0.02) { hi = b; break; } }
+    var span = Math.max(24, hi - lo);
+    var out = new Float32Array(n);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var idx = y * w + x;
+        var v = gray[idx];
+        if (amount > 0) {
+          var up = y > 0 ? idx - w : idx, dn = y < h - 1 ? idx + w : idx;
+          var lf = x > 0 ? idx - 1 : idx, rt = x < w - 1 ? idx + 1 : idx;
+          var blur = (v * 4 + gray[lf] + gray[rt] + gray[up] + gray[dn]) / 8;
+          v = v + (v - blur) * amount;
+        }
+        out[idx] = clamp(((v - lo) / span) * 255, 0, 255);
+      }
+    }
+    return out;
+  }
+
+  function toCanvasGray(gray, w, h) {
+    var cv = makeCanvas(w, h), ctx = cv.getContext('2d');
+    var id = ctx.createImageData(w, h);
+    for (var i = 0; i < gray.length; i++) {
+      var v = clamp(gray[i] | 0, 0, 255);
+      id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v;
+      id.data[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(id, 0, 0);
+    return cv;
+  }
+
+  function binToCanvas(bin, w, h) {
+    var cv = makeCanvas(w, h);
+    var ctx = cv.getContext('2d');
+    var id = ctx.createImageData(w, h);
+    for (var i = 0; i < bin.length; i++) {
+      var v = bin[i] ? 255 : 12;
+      id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v;
+      id.data[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(id, 0, 0);
+    return cv;
+  }
+
+  /* ---------------------------------------------------------- 质量评估 */
   function bimodality(gray) {
     var hist = new Float64Array(256), total = 0, i;
-    for (i = 0; i < gray.length; i++) { hist[gray[i]]++; total++; }
+    for (i = 0; i < gray.length; i++) { hist[clamp(gray[i] | 0, 0, 255)]++; total++; }
     if (!total) return 0;
     var sum = 0;
     for (i = 0; i < 256; i++) sum += i * hist[i];
@@ -436,7 +670,6 @@
     for (i = 0; i < 256; i++) variance += hist[i] * (i - mu) * (i - mu);
     variance /= total;
     if (variance < 1e-6) return 0;
-
     var sumB = 0, wB = 0, best = 0;
     for (var th = 0; th < 256; th++) {
       wB += hist[th];
@@ -451,7 +684,6 @@
     return clamp(best / (total * total * variance), 0, 1);
   }
 
-  /* ---------------------------------------------------------- 质量评估 */
   function laplacianVar(gray, w, h) {
     var sum = 0, sum2 = 0, n = 0;
     for (var y = 1; y < h - 1; y++) {
@@ -492,7 +724,7 @@
     if (sharpness < 0.42) issues.push('清晰度偏低（拉普拉斯方差 ' + lap.toFixed(0) + '），考虑重拍或触发增强');
     if (brightness < 0.4) issues.push('曝光偏离（均值 ' + mean.toFixed(0) + '），' + (mean < 132 ? '欠曝' : '过曝'));
     if (h < 26) issues.push('车牌像素高仅 ' + h + 'px，字符笔画不足 2px');
-    if (Math.abs(angle) > 12) issues.push('倾斜 ' + angle.toFixed(1) + '°，已按主方向矫正');
+    if (Math.abs(angle) > 12) issues.push('倾斜 ' + Math.abs(angle).toFixed(1) + '°，已按主方向矫正');
     if (!issues.length) issues.push('画质良好，无需特殊处理');
 
     var grade = score >= 0.70 ? 'A' : score >= 0.48 ? 'B' : 'C';
@@ -500,7 +732,7 @@
       score: score,
       grade: grade,
       grade_name: grade === 'A' ? '清晰档' : grade === 'B' ? '一般档' : '恶劣档',
-      tilt_deg: Math.abs(angle),
+      tilt_deg: Math.round(Math.abs(angle) * 10) / 10,
       plate_height: Math.round(h),
       issues: issues,
       breakdown: { sharpness: sharpness, brightness: brightness, plausibility: plaus, tilt: tilt },
@@ -508,49 +740,7 @@
     };
   }
 
-  /* ---------------------------------------------------------- 二值化 */
-  function otsu(gray) {
-    var hist = new Array(256);
-    for (var i = 0; i < 256; i++) hist[i] = 0;
-    for (var k = 0; k < gray.length; k++) hist[clamp(gray[k] | 0, 0, 255)]++;
-    var total = gray.length, sum = 0;
-    for (var t = 0; t < 256; t++) sum += t * hist[t];
-    var sumB = 0, wB = 0, best = 0, thr = 128;
-    for (var t2 = 0; t2 < 256; t2++) {
-      wB += hist[t2];
-      if (!wB) continue;
-      var wF = total - wB;
-      if (!wF) break;
-      sumB += t2 * hist[t2];
-      var mB = sumB / wB, mF = (sum - sumB) / wF;
-      var between = wB * wF * (mB - mF) * (mB - mF);
-      if (between > best) { best = between; thr = t2; }
-    }
-    return thr;
-  }
-
-  /* 局部均值二值化：应对车牌一侧被阴影压暗的情况 */
-  function adaptiveBin(gray, w, h, ratio) {
-    var out = new Uint8Array(w * h);
-    var r = Math.max(4, Math.round(h / 6));
-    for (var y = 0; y < h; y++) {
-      for (var x = 0; x < w; x++) {
-        var s = 0, n = 0;
-        var y0 = Math.max(0, y - r), y1 = Math.min(h - 1, y + r);
-        var x0 = Math.max(0, x - r), x1 = Math.min(w - 1, x + r);
-        for (var yy = y0; yy <= y1; yy += 2) {
-          for (var xx = x0; xx <= x1; xx += 2) { s += gray[yy * w + xx]; n++; }
-        }
-        var mean = s / n;
-        out[y * w + x] = gray[y * w + x] > mean * ratio ? 1 : 0;
-      }
-    }
-    return out;
-  }
-
-  /* ---------------------------------------------------------- 切分 */
-
-  /* 带标签图的连通域：比 label() 多返回 id 图，方便按连通域做清洗 */
+  /* ---------------------------------------------------------- 墨迹清洗 */
   function labelIds(mask, w, h) {
     var ids = new Int32Array(w * h).fill(-1);
     var comps = [];
@@ -579,25 +769,25 @@
     return { ids: ids, comps: comps };
   }
 
-  /* 清洗墨迹：车牌边框、外部背景、噪点都会被干掉，只留字符块。
-     不做这一步，白牌/蓝牌的外框会变成一条贯穿全宽的连通域，
-     垂直投影永远降不下去，切分必然失败。 */
+  /* 清洗墨迹：边框、铆钉、噪点、外部背景都干掉，只留字符块。
+     宽高比按旋转矩形裁出来的牌面固定，阈值比 v2 稍宽一点以保留汉字部件。 */
   function cleanInk(bin, w, h) {
     var lab = labelIds(bin, w, h);
     var keep = new Uint8Array(lab.comps.length);
-    var maxArea = w * h * 0.42;
-    var minArea = Math.max(8, w * h * 0.0012);
+    var maxArea = w * h * 0.46;
+    var minArea = Math.max(6, w * h * 0.0009);
     lab.comps.forEach(function (c) {
       var touchTop = c.y0 <= 1, touchBottom = c.y1 >= h - 2;
       var touchLeft = c.x0 <= 1, touchRight = c.x1 >= w - 2;
-      /* 横贯整幅的边框：又长又扁 */
-      if (c.w > w * 0.62 && c.h < h * 0.30) return;
-      if (c.h > h * 0.94 && c.w > w * 0.5) return;
+      /* 横贯整幅的上下边框 */
+      if (c.w > w * 0.60 && c.h < h * 0.26) return;
+      if (c.h > h * 0.92 && c.w > w * 0.50) return;
       if (c.area > maxArea) return;
       if (c.area < minArea) return;
-      if (c.h < h * 0.22) return;                 // 高度不到车牌 22% 的，多半是边框/铆钉
-      if ((touchTop && touchBottom) && c.w > w * 0.4) return;
-      if ((touchLeft || touchRight) && c.w < w * 0.05 && c.h > h * 0.7) return;
+      if (c.h < h * 0.20) return;
+      if ((touchLeft || touchRight) && c.w < w * 0.045 && c.h > h * 0.7) return;
+      /* 贴着左右边、又窄又高的竖框条 */
+      if ((touchLeft || touchRight) && c.w < w * 0.06 && c.h > h * 0.85) return;
       keep[c.id] = 1;
     });
     var out = new Uint8Array(w * h);
@@ -606,16 +796,72 @@
       var id = lab.ids[i];
       if (id >= 0 && keep[id]) { out[i] = 1; any++; }
     }
-    if (any < w * h * 0.01) return null;   // 洗没了，说明假设本身不对
+    if (any < w * h * 0.012) return null;
+    return out;
+  }
+
+  /* 切掉文字带以外的行（上下边框、保险杠边缘） */
+  function trimRows(bin, w, h) {
+    var cnt = new Array(h), mx = 0;
+    for (var y = 0; y < h; y++) {
+      var c = 0;
+      for (var x = 0; x < w; x++) if (bin[y * w + x]) c++;
+      cnt[y] = c;
+      if (c > mx) mx = c;
+    }
+    if (mx <= 0) return bin;
+    var thr = mx * 0.28;
+    var bestA = -1, bestB = -1, a = -1;
+    for (var i = 0; i <= h; i++) {
+      var on = i < h && cnt[i] >= thr;
+      if (on && a < 0) a = i;
+      else if (!on && a >= 0) {
+        if (i - 1 - a > bestB - bestA) { bestA = a; bestB = i - 1; }
+        a = -1;
+      }
+    }
+    if (bestA < 0) return bin;
+    var pad = Math.max(2, Math.round(h * 0.04));
+    var top = Math.max(0, bestA - pad), bot = Math.min(h - 1, bestB + pad);
+    if (top === 0 && bot === h - 1) return bin;
+    var out = new Uint8Array(w * h);
+    for (var y2 = top; y2 <= bot; y2++) {
+      for (var x2 = 0; x2 < w; x2++) out[y2 * w + x2] = bin[y2 * w + x2];
+    }
+    return out;
+  }
+
+  /* 切掉左右两侧的竖边框：只在外侧 6% 宽度内动手 */
+  function trimCols(bin, w, h) {
+    var cnt = new Array(w), mx = 0;
+    for (var x = 0; x < w; x++) {
+      var c = 0;
+      for (var y = 0; y < h; y++) if (bin[y * w + x]) c++;
+      cnt[x] = c;
+      if (c > mx) mx = c;
+    }
+    if (mx <= 0) return bin;
+    var bandH = 0;
+    for (var y2 = 0; y2 < h; y2++) {
+      for (var x2 = 0; x2 < w; x2++) if (bin[y2 * w + x2]) { bandH++; break; }
+    }
+    var thr = Math.max(mx * 0.55, bandH * 0.66);
+    var lim = Math.max(3, Math.round(w * 0.06));
+    var xl = 0;
+    while (xl < lim && cnt[xl] >= thr) xl++;
+    var xr = w - 1;
+    while (xr > w - 1 - lim && cnt[xr] >= thr) xr--;
+    if (xl === 0 && xr === w - 1) return bin;
+    var out = new Uint8Array(bin.length);
+    out.set(bin);
+    for (var x3 = 0; x3 < xl; x3++) for (var y3 = 0; y3 < h; y3++) out[y3 * w + x3] = 0;
+    for (var x4 = xr + 1; x4 < w; x4++) for (var y4 = 0; y4 < h; y4++) out[y4 * w + x4] = 0;
     return out;
   }
 
   /* ---------------------------------------------------------- 切分
-
-     车牌版式先验：普通牌 7 位、新能源 8 位，字符宽高比约 1:2。
-     流程是「投影找连续墨迹段 → 按真实墨迹高度滤掉间隔符/边框 →
-     把段数修正到目标位数（多了就合最窄的缝，少了就劈最宽的一段）」。
-     版式是硬约束，比死调投影阈值稳得多。 */
+     投影找连续墨迹段 → 滤掉间隔符/铆钉 → 把段数修正到目标位数。
+     多了先粘「汉字被拆开的偏旁」再合最窄的合法缝；少了劈最宽的一段。 */
   function segment(bin, w, h, nTarget) {
     var proj = new Float32Array(w);
     for (var x = 0; x < w; x++) {
@@ -623,7 +869,6 @@
       for (var y = 0; y < h; y++) if (bin[y * w + x]) c++;
       proj[x] = c;
     }
-    /* 1-2-1 平滑：去掉单列噪点，又不抹平窄缝 */
     var sm = new Float32Array(w);
     for (var i = 0; i < w; i++) {
       var a = proj[Math.max(0, i - 1)], b = proj[i], d = proj[Math.min(w - 1, i + 1)];
@@ -633,7 +878,7 @@
     for (var m = 0; m < w; m++) if (sm[m] > mx) mx = sm[m];
     if (mx <= 0) return [];
 
-    var thr = Math.max(1.5, mx * 0.10, h * 0.025);
+    var thr = Math.max(1.5, mx * 0.09, h * 0.022);
     var runs = [], inRun = false, st = 0;
     for (var k = 0; k < w; k++) {
       if (sm[k] > thr) { if (!inRun) { inRun = true; st = k; } }
@@ -642,7 +887,6 @@
     if (inRun) runs.push([st, w - 1]);
     if (!runs.length) return [];
 
-    /* 每段的真实墨迹高度：间隔符「·」靠这个被剔掉（投影高度看不出来） */
     function vspan(r) {
       var top = h, bot = -1;
       for (var x2 = r[0]; x2 <= r[1]; x2++) {
@@ -656,23 +900,22 @@
 
     var sortedV = runs.map(function (r) { return r.v; }).sort(function (p, q) { return p - q; });
     var medV = sortedV[Math.floor(sortedV.length / 2)] || h;
-    /* 高度不到中位数 62% 的：间隔符、铆钉、车牌边角的小字 */
+    /* 高度不到中位数 60% 的：间隔符、铆钉、角标小字 */
     runs = runs.filter(function (r) {
-      return r.v >= medV * 0.62 && r.wd >= Math.max(2, medV * 0.09);
+      return r.v >= medV * 0.60 && r.wd >= Math.max(2, medV * 0.08);
     });
     if (!runs.length) return [];
 
-    /* 同一个字符被断成两块的（'0' 上下断开、汉字偏旁分离）：极小缝先粘回去 */
+    /* 同一字符被断成两块的（'0' 上下断开、偏旁分离）：极小缝先粘回去 */
     var glued = [runs[0]];
     for (var q = 1; q < runs.length; q++) {
       var prev = glued[glued.length - 1];
-      if (runs[q][0] - prev[1] - 1 <= Math.max(1, medV * 0.05)) prev[1] = runs[q][1];
+      if (runs[q][0] - prev[1] - 1 <= Math.max(1, medV * 0.055)) prev[1] = runs[q][1];
       else glued.push(runs[q]);
     }
     runs = glued;
 
-    /* 字宽约 0.52 倍字高，两字粘连约 1.05 倍——用这个判断够不够合/劈 */
-    var cw = medV * 0.52;
+    var cw = medV * 0.50;
     var n = nTarget || 7;
     var guard = 0;
 
@@ -681,7 +924,7 @@
       for (var q2 = 1; q2 < runs.length; q2++) {
         var gap = runs[q2][0] - runs[q2 - 1][1] - 1;
         var wid = runs[q2][1] - runs[q2 - 1][0] + 1;
-        if (wid > cw * 1.42) continue;   /* 合起来超过两个字宽，说明是两个真字符，不许合 */
+        if (wid > cw * 1.45) continue;   /* 合起来超过两个字宽，说明是两个真字符 */
         if (gap < bg) { bg = gap; bi = q2; }
       }
       if (bi < 0) break;
@@ -696,7 +939,7 @@
         if (wd2 > ww2) { ww2 = wd2; wi = q3; }
       }
       var r0 = runs[wi][0], r1 = runs[wi][1];
-      if (r1 - r0 < cw * 1.30) break;   /* 不到两个字宽，硬劈只会把字劈碎 */
+      if (r1 - r0 < cw * 1.25) break;
       var mid = (r0 + r1) / 2, half = (r1 - r0) * 0.30;
       var cut = Math.round(mid), cv = Infinity;
       var lo = Math.max(r0 + 2, Math.round(mid - half));
@@ -708,11 +951,10 @@
       runs.splice(wi, 1, [r0, cut - 1], [cut, r1]);
     }
 
-    return runs.slice(0, 9);
+    return runs.slice(0, 10);
   }
-  /* 从整条竖带里只取出「这个字符」的像素：按连通域面积筛掉间隔符「·」、
-     车牌边框和反光噪点，再让 charFeature 按剩余墨迹的紧包围盒归一化。
-     少了这一步，汉字那条带里会混进左边框，字被横向拉扁，怎么匹配都错。 */
+
+  /* 从竖带里只取「这个字符」的像素：按连通域面积筛掉间隔符、边框、反光噪点 */
   function charBlock(bin, w, h, x0, x1) {
     var cw = x1 - x0 + 1;
     var sub = new Uint8Array(cw * h);
@@ -725,9 +967,10 @@
     lab.comps.forEach(function (c) { if (c.area > maxA) maxA = c.area; if (c.h > maxH) maxH = c.h; });
     var keep = new Uint8Array(lab.comps.length);
     lab.comps.forEach(function (c) {
-      if (c.area < maxA * 0.18 || c.h < maxH * 0.38) return;
-      /* 又薄又高、还贴着边的：车牌边框，不是笔画 */
-      if (c.w < cw * 0.17 && c.h > h * 0.78) return;
+      /* 汉字部件大小差异大（如「皖」的白 vs 完），门槛放到 5.5% 面积，避免把偏旁削掉 */
+      if (c.area < maxA * 0.055 && c.h < maxH * 0.30) return;
+      if (c.w < cw * 0.14 && c.h > h * 0.80) return;   /* 贴着整条竖带高的细条是边框 */
+      if (c.area < cw * h * 0.004) return;              /* 孤立噪点 */
       keep[c.id] = 1;
     });
     var out = new Uint8Array(cw * h), any = 0;
@@ -736,72 +979,6 @@
       if (id >= 0 && keep[id]) { out[i] = 1; any++; }
     }
     return any ? out : sub;
-  }
-
-  /* 裁掉文字带以外的行：车牌上下边框、保险杠边缘会横向拉出一条
-     又长又薄的墨迹，和首/末字符粘在一起，把字压扁。判断依据是行墨迹
-     计数——字符所在的行计数高，边框行只有薄薄一条。 */
-  function trimRows(bin, w, h) {
-    var cnt = new Array(h);
-    var mx = 0;
-    for (var y = 0; y < h; y++) {
-      var c = 0;
-      for (var x = 0; x < w; x++) if (bin[y * w + x]) c++;
-      cnt[y] = c;
-      if (c > mx) mx = c;
-    }
-    if (mx <= 0) return bin;
-    var thr = mx * 0.30;
-    /* 找最长的一段连续「高墨迹」行 */
-    var bestA = -1, bestB = -1, a = -1;
-    for (var i = 0; i <= h; i++) {
-      var on = i < h && cnt[i] >= thr;
-      if (on && a < 0) a = i;
-      else if (!on && a >= 0) {
-        if (i - 1 - a > bestB - bestA) { bestA = a; bestB = i - 1; }
-        a = -1;
-      }
-    }
-    if (bestA < 0) return bin;
-    var pad = Math.max(2, Math.round(h * 0.03));
-    var top = Math.max(0, bestA - pad), bot = Math.min(h - 1, bestB + pad);
-    if (top === 0 && bot === h - 1) return bin;
-    var out = new Uint8Array(w * h);
-    for (var y2 = top; y2 <= bot; y2++) {
-      for (var x2 = 0; x2 < w; x2++) out[y2 * w + x2] = bin[y2 * w + x2];
-    }
-    return out;
-  }
-
-  /* 与 trimRows 对应：切掉左右两侧的竖边框（车牌白边）。
-     只在外侧 7% 宽度内动手，避免把首字母/汉字的竖笔画当边框削掉。 */
-  function trimCols(bin, w, h) {
-    var cnt = new Array(w);
-    var mx = 0;
-    for (var x = 0; x < w; x++) {
-      var c = 0;
-      for (var y = 0; y < h; y++) if (bin[y * w + x]) c++;
-      cnt[x] = c;
-      if (c > mx) mx = c;
-    }
-    if (mx <= 0) return bin;
-    var bandH = 0;
-    for (var y2 = 0; y2 < h; y2++) {
-      for (var x2 = 0; x2 < w; x2++) if (bin[y2 * w + x2]) { bandH++; break; }
-    }
-    var thr = Math.max(mx * 0.55, bandH * 0.68);
-    var lim = Math.max(3, Math.round(w * 0.07));
-    var out = bin, changed = false;
-    var xl = 0;
-    while (xl < lim && cnt[xl] >= thr) xl++;
-    var xr = w - 1;
-    while (xr > w - 1 - lim && cnt[xr] >= thr) xr--;
-    if (xl === 0 && xr === w - 1) return bin;
-    out = new Uint8Array(bin.length);
-    out.set(bin);
-    for (var x3 = 0; x3 < xl; x3++) for (var y3 = 0; y3 < h; y3++) out[y3 * w + x3] = 0;
-    for (var x4 = xr + 1; x4 < w; x4++) for (var y4 = 0; y4 < h; y4++) out[y4 * w + x4] = 0;
-    return out;
   }
 
   function charScoreOf(segs, h) {
@@ -815,8 +992,12 @@
     return 0.68 * ideal + 0.32 * regular;
   }
 
-  /* ---------------------------------------------------------- 模板库 */
-  var TEMPLATE = { grid: null, map: {}, prov: {} };
+  /* ---------------------------------------------------------- 模板库
+     优先读取 templates.js 里预烘焙的模板（同一套字形，所有设备一致）；
+     没带这个文件时退回运行时用系统字体现渲染。 */
+  var TEMPLATE = { grid: null, map: {}, prov: {}, source: 'runtime' };
+  var GW = 16, GH = 32, CW = 8, CH = 16;
+  var PGW = 20, PGH = 40;
 
   function inkBox(bin, w, h) {
     var x0 = w, y0 = h, x1 = 0, y1 = 0, any = false;
@@ -833,12 +1014,11 @@
     return { x0: x0, y0: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
   }
 
-  /* 把任意尺寸的字形采样成 16×32 的特征网格（灰度 0..1） */
+  /* 把任意尺寸的字形采样成 gw×gh 的特征网格（灰度 0..1） */
   function gridFeature(getter, bw, bh, gw, gh) {
     var f = new Float32Array(gw * gh);
     for (var y = 0; y < gh; y++) {
       for (var x = 0; x < gw; x++) {
-        /* 每个格子取平均，等价于面积重采样 */
         var x0 = Math.floor(x * bw / gw), x1 = Math.max(x0 + 1, Math.floor((x + 1) * bw / gw));
         var y0 = Math.floor(y * bh / gh), y1 = Math.max(y0 + 1, Math.floor((y + 1) * bh / gh));
         var s = 0, n = 0;
@@ -848,8 +1028,6 @@
         f[y * gw + x] = n ? s / n : 0;
       }
     }
-    /* 不做 3×3 均值模糊：面积重采样本身已带抗锯齿，再模糊一轮会把
-       「8 / 0 / B / 6」这类字的内孔抹平，区分度反而更差。 */
     return f;
   }
 
@@ -864,9 +1042,7 @@
     return { row: row, col: col };
   }
 
-  /* Pearson 相关（必须去均值）。
-     二值图的格子密度全为正数，用余弦相似度时任意两个字都会落在
-     0.7~0.95，等于没有区分力——这是模板匹配最容易踩的坑。 */
+  /* Pearson 相关（必须去均值）：二值图的格子密度全为正数，余弦相似度区分不开 */
   function corr(a, b) {
     var n = a.length, i;
     if (!n || n !== b.length) return 0;
@@ -882,20 +1058,94 @@
     return sab / Math.sqrt(sa * sb);
   }
 
-  /* 分辨率：细网格看笔画结构，粗网格抗噪，两路都用 */
-  var GW = 18, GH = 36, CW = 7, CH = 14;
-  var PGW = 20, PGH = 40;
+  function blurGrid(f, gw, gh) {
+    var o = new Float32Array(f.length);
+    for (var y = 0; y < gh; y++) {
+      for (var x = 0; x < gw; x++) {
+        var s2 = 0, n = 0;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            var ny = y + dy, nx = x + dx;
+            if (ny >= 0 && ny < gh && nx >= 0 && nx < gw) { s2 += f[ny * gw + nx]; n++; }
+          }
+        }
+        o[y * gw + x] = s2 / n;
+      }
+    }
+    return o;
+  }
 
-  function buildTemplates() {
-    if (TEMPLATE.grid) return TEMPLATE;
-    var chars = (POS0 + POSLAST).split('').filter(function (c, i, arr) { return arr.indexOf(c) === i; });
+  function buildFeature(getter, bw, bh) {
+    var f = gridFeature(getter, bw, bh, GW, GH);
+    var c = gridFeature(getter, bw, bh, CW, CH);
+    var pr = profiles(f, GW, GH);
+    return { grid: f, soft: blurGrid(f, GW, GH), coarse: c, row: pr.row, col: pr.col, ar: bw / bh };
+  }
+
+  function charFeature(bin, w, h, boxCrop) {
+    var box = boxCrop || inkBox(bin, w, h);
+    if (!box) return null;
+    return buildFeature(function (x, y) {
+      return bin[(box.y0 + y) * w + (box.x0 + x)] ? 1 : 0;
+    }, box.w, box.h);
+  }
+
+  function b64ToBytes(b64) {
+    var bin = atob(b64), n = bin.length, out = new Uint8Array(n);
+    for (var i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function bytesToB64(bytes) {
+    var s = '', CHUNK = 0x8000;
+    for (var i = 0; i < bytes.length; i += CHUNK) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+    }
+    return btoa(s);
+  }
+
+  function loadBakedTemplates() {
+    var t = root.HYJJ_TEMPLATES;
+    if (!t || !t.g || !t.p) return false;
+    Object.keys(t.g).forEach(function (ch) {
+      var list = [];
+      t.g[ch].forEach(function (item) {
+        var bytes = b64ToBytes(item.b), f = new Float32Array(bytes.length);
+        for (var i = 0; i < bytes.length; i++) f[i] = bytes[i] / 255;
+        var pr = profiles(f, GW, GH);
+        list.push({
+          grid: f, soft: blurGrid(f, GW, GH),
+          coarse: gridFeature(function (x, y) { return f[y * GW + x]; }, GW, GH, CW, CH),
+          row: pr.row, col: pr.col, ar: item.ar
+        });
+      });
+      if (list.length) TEMPLATE.map[ch] = list;
+    });
+    Object.keys(t.p).forEach(function (ch) {
+      var list = [];
+      t.p[ch].forEach(function (item) {
+        var bytes = b64ToBytes(item.b), f = new Float32Array(bytes.length);
+        for (var i = 0; i < bytes.length; i++) f[i] = bytes[i] / 255;
+        list.push({ grid: f, ar: item.ar });
+      });
+      list.forEach(function (t) {
+        t.soft = blurGrid(t.grid, PGW, PGH);
+        var pr = profiles(t.grid, PGW, PGH);
+        t.row = pr.row; t.col = pr.col;
+      });
+      if (list.length) TEMPLATE.prov[ch] = list;
+    });
+    TEMPLATE.source = 'baked';
+    return true;
+  }
+
+  function renderRuntimeTemplates() {
+    var chars = (POS0 + ALNUM + SUFFIX).split('').filter(function (c, i, arr) { return arr.indexOf(c) === i; });
     var cv = makeCanvas(96, 96);
     var ctx = cv.getContext('2d');
     var fonts = [
-      'bold 64px "SimHei","Microsoft YaHei","PingFang SC","Heiti SC",sans-serif',
-      '64px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif'
+      'bold 68px "SimHei","Microsoft YaHei","PingFang SC","Heiti SC",sans-serif',
+      '68px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif'
     ];
-
     chars.forEach(function (ch) {
       var list = [];
       fonts.forEach(function (font) {
@@ -903,10 +1153,14 @@
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, 96, 96);
         ctx.fillStyle = '#000';
+        ctx.save();
+        ctx.translate(48, 50);
+        ctx.scale(1.0, 1);    /* 字母数字保持字体原比例（实测比强行压扁更稳） */
         ctx.font = font;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(ch, 48, 50);
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
         var img = ctx.getImageData(0, 0, 96, 96);
         var bin = new Uint8Array(96 * 96);
         for (var i = 0, p = 0; i < bin.length; i++, p += 4) {
@@ -914,29 +1168,29 @@
         }
         var box = inkBox(bin, 96, 96);
         if (!box || box.w < 3 || box.h < 6) return;
-        /* 每个字体各留一份，匹配时取最高分：实拍车牌的字形介于
-           黑体和雅黑之间，单模板会一路错到底 */
         list.push(buildFeature(function (x, y) {
           return bin[(box.y0 + y) * 96 + (box.x0 + x)];
         }, box.w, box.h));
       });
       if (list.length) TEMPLATE.map[ch] = list;
     });
-    /* 省份汉字另渲一份高分辨率灰度模板：二值化会把「皖 / 赣 / 豫」这类
-       密笔画字的内部缝隙糊成一团，灰度图保留的过渡信息多得多。 */
     var cvP = makeCanvas(160, 160);
     var ctxP = cvP.getContext('2d');
     POS0.split('').forEach(function (ch) {
       var list = [];
       fonts.forEach(function (font) {
-        var fp = font.replace('64px', '132px');
+        var fp = font.replace('68px', '132px');
         ctxP.fillStyle = '#000';
         ctxP.fillRect(0, 0, 160, 160);
         ctxP.fillStyle = '#fff';
+        ctxP.save();
+        ctxP.translate(80, 82);
+        ctxP.scale(0.56, 1);  /* 省份汉字同样被压扁：约 45×90mm，正常字体接近方形，横向压到 0.56 */
         ctxP.font = fp;
         ctxP.textAlign = 'center';
         ctxP.textBaseline = 'middle';
-        ctxP.fillText(ch, 80, 82);
+        ctxP.fillText(ch, 0, 0);
+        ctxP.restore();
         var img = ctxP.getImageData(0, 0, 160, 160);
         var x0 = 160, y0 = 160, x1 = -1, y1 = -1;
         for (var y = 0; y < 160; y++) {
@@ -949,22 +1203,25 @@
         }
         if (x1 < 0) return;
         var bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-        list.push({
-          grid: gridFeature(function (x, y) {
-            return img.data[((y0 + y) * 160 + (x0 + x)) * 4] / 255;
-          }, bw, bh, PGW, PGH),
-          ar: bw / bh
-        });
+        var pgrid = gridFeature(function (x, y) {
+          return img.data[((y0 + y) * 160 + (x0 + x)) * 4] / 255;
+        }, bw, bh, PGW, PGH);
+        var ppr = profiles(pgrid, PGW, PGH);
+        list.push({ grid: pgrid, soft: blurGrid(pgrid, PGW, PGH), row: ppr.row, col: ppr.col, ar: bw / bh });
       });
       if (list.length) TEMPLATE.prov[ch] = list;
     });
+    TEMPLATE.source = 'runtime';
+  }
 
+  function buildTemplates() {
+    if (TEMPLATE.grid) return TEMPLATE;
     TEMPLATE.grid = true;
+    if (!loadBakedTemplates()) renderRuntimeTemplates();
     return TEMPLATE;
   }
 
-  /* 省份字的灰度特征：紧包围盒 + 按「字内 / 字外」均值做归一化，
-     这样蓝牌白字、白牌黑字都能落到同一个 0..1 极性上。 */
+  /* 省份字灰度特征：紧包围盒 + 按「字内 / 字外」均值归一化，蓝牌白字和白牌黑字同一极性 */
   function provinceFeature(gray, w, sub, cw, bh, x0) {
     var bx0 = cw, bx1 = -1, by0 = bh, by1 = -1;
     for (var y = 0; y < bh; y++) {
@@ -1006,7 +1263,8 @@
         f[gy * PGW + gx] = clamp(lightInk ? v : 1 - v, -0.25, 1.25);
       }
     }
-    return { grid: f, ar: bw / bh2 };
+    var ppr = profiles(f, PGW, PGH);
+    return { grid: f, soft: blurGrid(f, PGW, PGH), row: ppr.row, col: ppr.col, ar: bw / bh2 };
   }
 
   function matchProvince(feat, allowed) {
@@ -1017,7 +1275,10 @@
       var sim = -2;
       for (var v = 0; v < vs.length; v++) {
         var t = vs[v];
-        var sc2 = corr(feat.grid, t.grid)
+        var sc2 = 0.42 * corr(feat.grid, t.grid)
+          + 0.40 * corr(feat.soft, t.soft)
+          + 0.09 * corr(feat.row, t.row)
+          + 0.09 * corr(feat.col, t.col)
           - Math.min(0.22, Math.abs(Math.log((feat.ar + 1e-3) / (t.ar + 1e-3))) * 0.10);
         if (sc2 > sim) sim = sc2;
       }
@@ -1025,44 +1286,14 @@
       else if (!second || sim > second.sim) { second = { ch: allowed[i], sim: sim }; }
     }
     if (!best) return null;
-    return { ch: best.ch, sim: best.sim, margin: best.sim - (second ? second.sim : 0) };
-  }
-
-  function blurGrid(f, gw, gh) {
-    var o = new Float32Array(f.length);
-    for (var y = 0; y < gh; y++) {
-      for (var x = 0; x < gw; x++) {
-        var s2 = 0, n = 0;
-        for (var dy = -1; dy <= 1; dy++) {
-          for (var dx = -1; dx <= 1; dx++) {
-            var ny = y + dy, nx = x + dx;
-            if (ny >= 0 && ny < gh && nx >= 0 && nx < gw) { s2 += f[ny * gw + nx]; n++; }
-          }
-        }
-        o[y * gw + x] = s2 / n;
-      }
-    }
-    return o;
-  }
-
-  function buildFeature(getter, bw, bh) {
-    var f = gridFeature(getter, bw, bh, GW, GH);
-    var c = gridFeature(getter, bw, bh, CW, CH);
-    var pr = profiles(f, GW, GH);
-    return { grid: f, soft: blurGrid(f, GW, GH), coarse: c, row: pr.row, col: pr.col, ar: bw / bh };
-  }
-
-  /* 单个字符块 → 特征 */
-  function charFeature(bin, w, h, boxCrop) {
-    var box = boxCrop || inkBox(bin, w, h);
-    if (!box) return null;
-    return buildFeature(function (x, y) {
-      return bin[(box.y0 + y) * w + (box.x0 + x)] ? 1 : 0;
-    }, box.w, box.h);
+    return {
+      ch: best.ch, sim: best.sim, margin: best.sim - (second ? second.sim : 0),
+      second: second ? second.ch : null, secondSim: second ? second.sim : 0
+    };
   }
 
   function matchChar(feat, allowed) {
-    var best = null, second = null;
+    var best = null, second = null, third = null;
     for (var i = 0; i < allowed.length; i++) {
       var vs = TEMPLATE.map[allowed[i]];
       if (!vs) continue;
@@ -1074,60 +1305,23 @@
           + 0.18 * corr(feat.coarse, t.coarse)
           + 0.19 * corr(feat.row, t.row)
           + 0.13 * corr(feat.col, t.col);
-        /* 长宽比差太多的扣分，但不直接排除（'1' 被切窄是常态） */
         s -= Math.min(0.20, Math.abs(Math.log((feat.ar + 1e-3) / (t.ar + 1e-3))) * 0.10);
         if (s > sim) sim = s;
       }
-      if (!best || sim > best.sim) { second = best; best = { ch: allowed[i], sim: sim }; }
-      else if (!second || sim > second.sim) { second = { ch: allowed[i], sim: sim }; }
+      var cand = { ch: allowed[i], sim: sim };
+      if (!best || sim > best.sim) { third = second; second = best; best = cand; }
+      else if (!second || sim > second.sim) { third = second; second = cand; }
+      else if (!third || sim > third.sim) { third = cand; }
     }
-    if (!best) return { ch: '?', sim: 0, margin: 0 };
-    var margin = best.sim - (second ? second.sim : 0);
-    return { ch: best.ch, sim: best.sim, margin: margin };
+    if (!best) return { ch: '?', sim: 0, margin: 0, alts: [] };
+    var alts = [];
+    if (best) alts.push({ ch: best.ch, sim: best.sim });
+    if (second) alts.push({ ch: second.ch, sim: second.sim });
+    if (third) alts.push({ ch: third.ch, sim: third.sim });
+    return { ch: best.ch, sim: best.sim, margin: best.sim - (second ? second.sim : 0), alts: alts };
   }
 
-  /* ---------------------------------------------------------- 增强 */
-  function enhanceCanvas(warped, amount) {
-    if (amount <= 0) return warped.canvas;
-    var w = warped.width, h = warped.height;
-    var cv = makeCanvas(w, h);
-    var ctx = cv.getContext('2d');
-    ctx.drawImage(warped.canvas, 0, 0);
-    var img = ctx.getImageData(0, 0, w, h);
-    var d = img.data;
-    /* 对比度拉伸（CLAHE 的穷人版：先算 2%/98% 分位，再线性拉伸） */
-    var hist = new Array(256);
-    for (var i = 0; i < 256; i++) hist[i] = 0;
-    var gray = new Uint8Array(w * h);
-    for (var p = 0, k = 0; p < d.length; p += 4, k++) {
-      var l = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) | 0;
-      gray[k] = l;
-      hist[l]++;
-    }
-    var total = w * h, lo = 0, hi = 255, acc = 0;
-    for (var a = 0; a < 256; a++) { acc += hist[a]; if (acc > total * 0.02) { lo = a; break; } }
-    acc = 0;
-    for (var b = 255; b >= 0; b--) { acc += hist[b]; if (acc > total * 0.02) { hi = b; break; } }
-    var span = Math.max(24, hi - lo);
-    /* unsharp：中心像素减去邻域均值，补偿模糊 */
-    for (var y = 0; y < h; y++) {
-      for (var x = 0; x < w; x++) {
-        var idx = y * w + x;
-        var v = gray[idx];
-        var blur = (gray[idx] * 4 + gray[Math.max(0, idx - 1)] + gray[Math.min(w * h - 1, idx + 1)]
-          + gray[Math.max(0, idx - w)] + gray[Math.min(w * h - 1, idx + w)]) / 8;
-        v = v + (v - blur) * amount;
-        v = ((v - lo) / span) * 255;
-        v = clamp(v, 0, 255);
-        var o = idx * 4;
-        d[o] = d[o + 1] = d[o + 2] = v;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-    return cv;
-  }
-
-  /* ---------------------------------------------------------- 版式 */
+  /* ---------------------------------------------------------- 版式校验 */
   function checkFormat(text) {
     var violations = [], corrections = [];
     var chars = text.split('');
@@ -1143,9 +1337,8 @@
 
     for (var i = 0; i < n; i++) {
       var set = i === 0 ? POS0 : i === 1 ? POS1
-        : (n === 7 && i === n - 1 ? POSLAST : POSN);
+        : (n === 7 && i === n - 1 && text.indexOf('学') >= 0) ? (ALNUM + SUFFIX) : POSN;
       if (set.indexOf(chars[i]) >= 0) continue;
-      /* 该位不合法 —— 看看形近字里有没有合法的，有才动手 */
       var cand = (CONFUSE[chars[i]] || '').split('');
       var fixed = null;
       for (var c = 0; c < cand.length; c++) {
@@ -1168,63 +1361,104 @@
     };
   }
 
-  /* ---------------------------------------------------------- 单牌识别 */
-  function readPlate(img, w, h, cand, sc, timings) {
-    var tDet = now();
-    var outW = clamp(Math.round(cand.h * 3.9), 120, 620);
-    var warped = warp(img, w, h, cand, outW);
-    var ww = warped.width, wh = warped.height;
-    timings.rectify += now() - tDet;
-
-    var tQ = now();
-    var wctx = warped.canvas.getContext('2d');
-    var wdata = wctx.getImageData(0, 0, ww, wh);
-    var wgray = toGray(wdata, ww, wh);
-    var quality = assess(wgray, ww, wh, warped.angle);
-    /* 底色纯度：用来把「格栅 / 车身 / 轮毂」这类伪候选压下去 */
-    quality.purity = +bimodality(wgray).toFixed(3);
-    timings.quality += now() - tQ;
-
-    var tE = now();
-    var enhanced = enhanceCanvas(warped, sc.sharpen);
-    timings.enhance += now() - tE;
-
-    /* ---- 多假设：二值化策略 × 增强/原始，按「切出来像不像车牌」选优 */
-    var tR = now();
-    var hyps = [];
-    var baseGray = [];
-    var baseSources = [{ name: 'warped', canvas: warped.canvas }];
-    var variants = clamp(sc.variants, 2, 4);
-    if (variants >= 3) baseSources.push({ name: 'enhanced', canvas: enhanced });
-    if (variants >= 4) baseSources.push({ name: 'gray', canvas: enhanced });
-
-    baseSources.forEach(function (src, si) {
-      var ctx = src.canvas.getContext('2d');
-      var id = ctx.getImageData(0, 0, ww, wh);
-      var g = toGray(id, ww, wh);
-      if (src.name === 'gray') {
-        /* 第三变体：只看灰度，去掉颜色干扰（对黄牌/白牌有效） */
-        for (var i = 0; i < g.length; i++) g[i] = g[i] * 0.85 + 12;
+  /* ---------------------------------------------------------- 倾角精修
+     主轴角可能被颜色块的毛边带偏 1~3°；用「垂直投影锐度」在小角度范围里
+     再搜一次：字列越正，列投影的峰谷差越大，Σ(p[x]-p[x-1])² 越大。 */
+  /* 倾角精修：按「列投影锐度」在小角度范围里搜峰值 */
+  function refineAngle(img, w, h, cand, kind) {
+    if (root.HYJJ_NO_REFINE) return 0;
+    var ar = clamp(cand.L / cand.H, 2.45, 3.85);
+    var oH = 56, oW = Math.round(oH * ar);
+    function sharpAt(da) {
+      var cv = warpRect(img, w, h, cand.cx, cand.cy, cand.L, cand.H, cand.ang + rad(da), oW, oH, 1.035, 1.10);
+      var id = cv.getContext('2d').getImageData(0, 0, oW, oH);
+      var g = channelOf(id.data, oW, oH, kind === 'edge' ? 'gray' : kind);
+      var thr = otsu(g), light;
+      if (kind === 'edge' || kind === 'white') {
+        var c0 = 0;
+        for (var k = 0; k < g.length; k++) if (g[k] > thr) c0++;
+        light = c0 / g.length < 0.5;
+      } else light = inkIsLight(kind);
+      var bin = makeBin(g, thr, light);
+      /* 只在字符所在横带里投影，避开保险杠/车身亮边垫高列投影 */
+      var rp = new Float32Array(oH);
+      for (var yy = 0; yy < oH; yy++) {
+        var rc = 0;
+        for (var xx = 0; xx < oW; xx++) if (bin[yy * oW + xx]) rc++;
+        rp[yy] = rc;
       }
-      var thrGlobal = otsu(g);
-      var modes = [
-        { name: 'otsu-dark', bin: makeBin(g, thrGlobal, false) },
-        { name: 'otsu-light', bin: makeBin(g, thrGlobal, true) }
-      ];
-      if (si === 0 && variants >= 3) modes.push({ name: 'adapt', bin: adaptiveBin(g, ww, wh, 0.86) });
-      modes.forEach(function (m) {
-        var cleaned = cleanInk(m.bin, ww, wh);
-        if (!cleaned) return;
-        cleaned = trimCols(trimRows(cleaned, ww, wh), ww, wh);
-        var segs = segment(cleaned, ww, wh);
-        var cs = charScoreOf(segs, wh);
-        hyps.push({ bin: cleaned, segs: segs, score: cs, mode: m.name, src: src.name, gray: g });
-      });
+      var yLo = 0, yHi = oH - 1, bRun = 0, runS = -1, cur = 0;
+      for (var yr = 0; yr <= oH; yr++) {
+        var ok = yr < oH && rp[yr] >= oW * 0.03 && rp[yr] <= oW * 0.72;
+        if (ok) { if (cur === 0) cur = yr; if (yr - cur + 1 > bRun) { bRun = yr - cur + 1; runS = cur; } }
+        else cur = 0;
+      }
+      if (runS >= 0 && bRun >= 6) { yLo = runS; yHi = runS + bRun - 1; }
+      var proj = new Float32Array(oW);
+      for (var x = 0; x < oW; x++) {
+        var cc = 0;
+        for (var y = yLo; y <= yHi; y++) if (bin[y * oW + x]) cc++;
+        proj[x] = cc;
+      }
+      var mx = 0;
+      for (var m = 0; m < oW; m++) if (proj[m] > mx) mx = proj[m];
+      if (mx <= 0) return 0;
+      var s = 0;
+      for (var i = 1; i < oW; i++) { var d = proj[i] - proj[i - 1]; s += d * d; }
+      var occ = 0;
+      for (var j = 0; j < oW; j++) if (proj[j] > mx * 0.12) occ++;
+      return s * (occ / oW);
+    }
+    var bestDa = 0, bestS = sharpAt(0);
+    for (var da = -12; da <= 12.01; da += 3) {
+      var v = sharpAt(da);
+      if (v > bestS) { bestS = v; bestDa = da; }
+    }
+    for (var db = bestDa - 2; db <= bestDa + 2.01; db += 1) {
+      var v2 = sharpAt(db);
+      if (v2 > bestS) { bestS = v2; bestDa = db; }
+    }
+    return bestDa;
+  }
+
+  /* ---------------------------------------------------------- 单牌识别 */
+  function runTrials(wrapped, kind, sc, wgray) {
+    var ww = wrapped.width, wh = wrapped.height;
+    var ctx = wrapped.getContext('2d');
+    var wdata = ctx.getImageData(0, 0, ww, wh);
+    var chan = channelOf(wdata.data, ww, wh, kind);
+    var gray = toGray(wdata, ww, wh);
+    var variants = clamp(sc.variants, 2, 4);
+    var light;
+    if (kind === 'blue') light = true;
+    else if (kind === 'yellow' || kind === 'green') light = false;
+    else {
+      /* 边缘/白牌候选：浅色字（蓝牌被边缘兜底框住）和深色字（黄牌/白牌）都可能，按少数类自动判极性 */
+      var th0 = otsu(gray), hi0 = 0;
+      for (var ii = 0; ii < gray.length; ii++) if (gray[ii] > th0) hi0++;
+      light = hi0 / gray.length < 0.5;
+    }
+
+    var binList = [];
+    binList.push({ name: 'chan-otsu', bin: makeBin(chan, otsu(chan), light) });
+    binList.push({ name: 'gray-otsu', bin: makeBin(gray, otsu(gray), light) });
+    if (variants >= 3) {
+      var enh = enhanceChannel(chan, ww, wh, sc.sharpen);
+      binList.push({ name: 'chan-enh', bin: makeBin(enh, otsu(enh), light) });
+      if (variants >= 4) {
+        var enh2 = enhanceChannel(gray, ww, wh, sc.sharpen * 0.8);
+        binList.push({ name: 'adapt-enh', bin: adaptiveBin(enh2, ww, wh, light, light ? 0.94 : 1.06) });
+      }
+    }
+
+    var hyps = [];
+    binList.forEach(function (h) {
+      var cleaned = cleanInk(h.bin, ww, wh);
+      if (!cleaned) return;
+      cleaned = trimCols(trimRows(cleaned, ww, wh), ww, wh);
+      hyps.push({ bin: cleaned, name: h.name });
     });
 
-    /* ---- 第二重多假设：按版面位数（7 位普通牌 / 8 位新能源牌）各切一遍，
-       取整牌吻合度最高的那一组。用整牌打分而不是单字打分，是因为单字
-       相似度会被"每个字都勉强对一点"的组合骗过去。 */
     var trials = [];
     hyps.forEach(function (h) {
       [7, 8].forEach(function (n) {
@@ -1233,11 +1467,8 @@
         var cs2 = [], pos = 0;
         sg.forEach(function (r) {
           var cw = r[1] - r[0] + 1;
-          /* 末位不放开 学/警/挂/港/澳：实测放进候选集后，车牌尾部那块
-             边框残留会被读成「挂」「澳」，反而把正常的字母数字挤掉。
-             特殊号牌极少，先保住绝大多数普通牌的准确率。 */
           var set = pos === 0 ? POS0 : pos === 1 ? POS1 : POSN;
-          var m = { ch: '?', sim: 0, margin: 0 };
+          var m = { ch: '?', sim: 0, margin: 0, alts: [] };
           if (cw >= 2) {
             var sub = charBlock(h.bin, ww, wh, r[0], r[1]);
             var feat = charFeature(sub, cw, wh);
@@ -1246,13 +1477,16 @@
               var gf = provinceFeature(wgray, ww, sub, cw, wh, r[0]);
               if (gf) {
                 var mg = matchProvince(gf, POS0);
-                if (mg) m = { ch: mg.ch, sim: 0.45 * m.sim + 0.55 * mg.sim, margin: mg.margin };
+                if (mg) {
+                  var altsP = [{ ch: mg.ch, sim: mg.sim }];
+                  if (mg.second) altsP.push({ ch: mg.second, sim: mg.secondSim });
+                  if (m.alts) m.alts.forEach(function (a) { if (a.ch !== mg.ch && altsP.length < 3) altsP.push(a); });
+                  m = { ch: mg.ch, sim: 0.45 * m.sim + 0.55 * mg.sim, margin: mg.margin, alts: altsP };
+                }
               }
             }
-          } else {
-            m.sim = 0;
           }
-          cs2.push({ char: m.ch, sim: m.sim, margin: m.margin, box: [r[0], r[1]], x: (r[0] + cw / 2) / ww });
+          cs2.push({ char: m.ch, sim: m.sim, margin: m.margin, alts: m.alts || [], box: [r[0], r[1]], x: (r[0] + cw / 2) / ww });
           pos++;
         });
         if (cs2.length < 4) return;
@@ -1260,30 +1494,89 @@
         var fm = checkFormat(rt);
         var ms = cs2.reduce(function (a, c) { return a + c.sim; }, 0) / cs2.length;
         var mm = cs2.reduce(function (a, c) { return a + Math.min(0.35, c.margin); }, 0) / cs2.length;
-        /* 宽度规整度：正常车牌各位字宽接近，若切出半个字宽的碎片，
-           说明切分把某个字劈开了——这种方案即使单字相似度高也不能要。 */
         var ws = sg.map(function (r) { return r[1] - r[0] + 1; }).sort(function (a, b) { return a - b; });
         var medW = ws[Math.floor(ws.length / 2)] || 1;
         var narrow = 0;
-        sg.forEach(function (r) { if (r[1] - r[0] + 1 < medW * 0.62) narrow++; });
+        sg.forEach(function (r) { if (r[1] - r[0] + 1 < medW * 0.60) narrow++; });
 
-        var total = 0.48 * ms + 0.14 * (mm / 0.35) + 0.28 * fm.format_score
+        var total = 0.46 * ms + 0.14 * (mm / 0.35) + 0.30 * fm.format_score
           + 0.10 * clamp(charScoreOf(sg, wh), 0, 1)
           - 0.13 * narrow
-          + (n === 7 ? 0.03 : 0);                     /* 普通牌远多于新能源牌 */
-        if (cs2.length !== n) total -= 0.32;          /* 位数没切准，重罚 */
+          + (n === 7 ? 0.03 : 0);
+        if (cs2.length !== n) total -= 0.32;
         trials.push({ hyp: h, segs: sg, chars: cs2, rawText: rt, fmt: fm, n: n, total: total });
       });
     });
     trials.sort(function (a, b) { return b.total - a.total; });
-    var T = trials[0];
+    return { trials: trials, hyps: hyps };
+  }
+
+  function readPlate(img, w, h, cand, sc, timings) {
+    var tDet = now();
+    var da = refineAngle(img, w, h, cand, cand.kind);
+    var ang = cand.ang + rad(da);
+    var arOut = clamp(cand.L / cand.H, 2.45, 3.85);
+    var oH = 96, oW = Math.round(oH * arOut);
+    var warpedCv = warpRect(img, w, h, cand.cx, cand.cy, cand.L, cand.H, ang, oW, oH, 1.035, 1.10);
+    timings.rectify += now() - tDet;
+
+    var ww = oW, wh = oH;
+    var wctx = warpedCv.getContext('2d');
+    var wdata = wctx.getImageData(0, 0, ww, wh);
+    var wgray = toGray(wdata, ww, wh);
+
+    var tQ = now();
+    var quality = assess(wgray, ww, wh, deg(ang));
+    quality.purity = +bimodality(wgray).toFixed(3);
+    timings.quality += now() - tQ;
+
+    var tE = now();
+    var enhGray = enhanceChannel(wgray, ww, wh, sc.sharpen);
+    var enhancedCv = toCanvasGray(enhGray, ww, wh);
+    timings.enhance += now() - tE;
+
+    var tR = now();
+    /* 侧翻接近 90° 的候选可能上下颠倒：正反各试一次，取整牌吻合度高者 */
+    var flips = Math.abs(deg(ang)) > 55 ? [0, 180] : [0];
+    var bestPack = null;
+    flips.forEach(function (flip) {
+      var cv = warpedCv;
+      if (flip) {
+        cv = makeCanvas(ww, wh);
+        var c2 = cv.getContext('2d');
+        c2.translate(ww, wh);
+        c2.rotate(Math.PI);
+        c2.drawImage(warpedCv, 0, 0);
+      }
+      var pack = runTrials(cv, cand.kind, sc, wgray);
+      if (pack.trials.length && (!bestPack || !bestPack.trials.length || pack.trials[0].total > bestPack.trials[0].total)) {
+        bestPack = pack; bestPack.flip = flip;
+      }
+      if (!bestPack) { bestPack = pack; bestPack.flip = flip; }
+    });
+    /* 非翻转路径若整牌得分很低，再给 180° 一次机会 */
+    if (flips.length === 1 && bestPack && bestPack.trials.length && bestPack.trials[0].total < 0.52) {
+      var cvF = makeCanvas(ww, wh), cf = cvF.getContext('2d');
+      cf.translate(ww, wh); cf.rotate(Math.PI); cf.drawImage(warpedCv, 0, 0);
+      var packF = runTrials(cvF, cand.kind, sc, wgray);
+      /* 翻面必须有像样的整牌得分才采纳，否则只是把噪声倒过来读出一串乱码 */
+      if (packF.trials.length && packF.trials[0].total >= 0.42 && packF.trials[0].total > bestPack.trials[0].total + 0.08) {
+        bestPack = packF; bestPack.flip = 180;
+      }
+    }
+
+    var T = bestPack && bestPack.trials[0];
+    var hyps = bestPack ? bestPack.hyps : [];
     if (!T) {
       timings.recognize += now() - tR;
-      return { text: '', raw_text: '', conf: 0.05, detection: detected0(cand, warped), quality: quality,
-        format: { text: '', valid: false, format_score: 0, violations: [{ code: 'no_seg', msg: '切分失败' }] },
-        recog: { text: '', chars: [], conf: 0, variant: '-', tried: hyps.length },
-        warped: warped.canvas.toDataURL('image/jpeg', 0.82),
-        enhanced: enhanced.toDataURL('image/jpeg', 0.82), binary: '', _warped: warped, _bin: null };
+      return {
+        text: '', raw_text: '', conf: 0.05, detection: detected0(cand, ang, quality),
+        quality: quality, format: { text: '', raw_text: '', plate_type: 'unknown', type_name: '—', valid: false, format_score: 0, corrections: [], violations: [{ code: 'no_seg', msg: '切分失败' }] },
+        recog: { text: '', chars: [], conf_mean: 0, conf_min: 0, conf: 0.05, variant: '-', tried: hyps.length, layout: 0, flip: 0 },
+        warped: warpedCv.toDataURL('image/jpeg', 0.84),
+        enhanced: enhancedCv.toDataURL('image/jpeg', 0.84), binary: '',
+        plate_score: 0, _warped: null, _bin: null
+      };
     }
 
     var chosen = T.hyp;
@@ -1292,13 +1585,21 @@
     var rawText = T.rawText;
     var fmt = T.fmt;
 
-    /* 单字置信度：相似度为主，与次优的差距为辅 */
+    /* 翻转判定：若最终是颠倒的，把字符序列倒回来 */
+    if (bestPack.flip === 180) {
+      chars = chars.slice().reverse();
+      rawText = rawText.split('').reverse().join('');
+      fmt = checkFormat(rawText);
+      segs = segs.map(function (r) { return [ww - 1 - r[1], ww - 1 - r[0]]; }).sort(function (a, b) { return a[0] - b[0]; });
+      chars.forEach(function (c) { c.x = 1 - c.x; });
+    }
+
     chars.forEach(function (c) {
       var p = clamp(0.12 + (c.sim - 0.22) * 1.55, 0.02, 0.995);
       c.prob = p * (0.64 + 0.36 * clamp(c.margin / 0.10, 0, 1));
+      c.box = c.box || [0, 0];
     });
 
-    /* 版式纠错后字符数不变时，把纠正结果同步回字符序列 */
     if (fmt.text.length === chars.length) {
       for (var i2 = 0; i2 < chars.length; i2++) chars[i2].char = fmt.text.charAt(i2);
     }
@@ -1308,18 +1609,14 @@
     var confMin = probs.length ? Math.min.apply(null, probs) : 0;
     timings.recognize += now() - tR;
 
-    /* ---- 融合置信度：检测可信 + 字符平均 + 版式合规 + 切分质量，缺一不可 */
-    var segQ = clamp(chosen.score, 0, 1);
+    var segQ = clamp(charScoreOf(segs, wh), 0, 1);
     var detConf = clamp(cand.score * 1.12, 0, 0.99);
-    /* 底色纯度只作弱加权：试过乘性放大，反而把「小尺寸真车牌」压死在
-       伪候选之下（db.jpg 直接从 0.38 掉到 0）。经验是这块不能用力过猛。 */
     var conf = 0.26 * detConf + 0.46 * confMean + 0.16 * fmt.format_score + 0.12 * segQ
       + 0.06 * clamp(quality.purity || 0.5, 0, 1);
     if (chars.length < 6) conf *= 0.55;
     conf = clamp(conf, 0, 0.995);
 
-    var detected = detected0(cand, warped);
-
+    var detected = detected0(cand, ang, quality);
     return {
       text: fmt.text,
       raw_text: rawText,
@@ -1329,55 +1626,35 @@
       format: fmt,
       recog: {
         text: fmt.text, conf_mean: confMean, conf_min: confMin, conf: conf,
-        chars: chars, variant: chosen.mode + '/' + chosen.src, tried: hyps.length,
-        layout: T.n
+        chars: chars, variant: chosen.name + '/' + cand.kind, tried: hyps.length,
+        layout: T.n, flip: bestPack.flip || 0
       },
-      warped: warped.canvas.toDataURL('image/jpeg', 0.82),
-      enhanced: enhanced.canvas ? enhanced.canvas.toDataURL('image/jpeg', 0.82) : enhanced.toDataURL('image/jpeg', 0.82),
+      warped: warpedCv.toDataURL('image/jpeg', 0.84),
+      enhanced: enhancedCv.toDataURL('image/jpeg', 0.84),
       binary: binToCanvas(chosen.bin, ww, wh).toDataURL('image/png'),
       plate_score: T.total,
-      _warped: warped,
+      _warped: { canvas: warpedCv, width: ww, height: wh },
       _bin: chosen.bin
     };
   }
 
-  /* 检测结果 → 对外的 detection 结构（唯一实现，避免两处走样） */
-  function detected0(cand, warped) {
+  /* 检测结果 → 对外的 detection 结构：四角点用旋转矩形算，叠框能贴合斜车牌 */
+  function detected0(cand, ang, quality) {
+    var c = Math.cos(ang), s = Math.sin(ang);
+    var hl = cand.L / 2, hh = cand.H / 2;
+    function corner(u, v) { return [cand.cx + u * c - v * s, cand.cy + u * s + v * c]; }
+    var quad = [corner(-hl, -hh), corner(hl, -hh), corner(hl, hh), corner(-hl, hh)];
+    var xs = quad.map(function (p) { return p[0]; }), ys = quad.map(function (p) { return p[1]; });
+    var x0 = Math.min.apply(null, xs), y0 = Math.min.apply(null, ys);
     return {
-      quad: [
-        [cand.x0, cand.y0], [cand.x0 + cand.w, cand.y0],
-        [cand.x0 + cand.w, cand.y0 + cand.h], [cand.x0, cand.y0 + cand.h]
-      ],
-      bbox: [cand.x0, cand.y0, cand.w, cand.h],
+      quad: quad,
+      bbox: [x0, y0, Math.max.apply(null, xs) - x0, Math.max.apply(null, ys) - y0],
       score: clamp(cand.score * 1.12, 0, 0.99),
       source: cand.source,
       refined: true,
-      height: Math.round(cand.h),
-      angle: warped ? +warped.angle.toFixed(1) : 0
+      height: Math.round(cand.H),
+      angle: +deg(ang).toFixed(1)
     };
-  }
-
-  function makeBin(gray, thr, lightIsInk) {
-    var bin = new Uint8Array(gray.length);
-    if (lightIsInk) {
-      for (var i = 0; i < gray.length; i++) bin[i] = gray[i] > thr ? 1 : 0;
-    } else {
-      for (var j = 0; j < gray.length; j++) bin[j] = gray[j] <= thr ? 1 : 0;
-    }
-    return bin;
-  }
-
-  function binToCanvas(bin, w, h) {
-    var cv = makeCanvas(w, h);
-    var ctx = cv.getContext('2d');
-    var id = ctx.createImageData(w, h);
-    for (var i = 0; i < bin.length; i++) {
-      var v = bin[i] ? 255 : 12;
-      id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = v;
-      id.data[i * 4 + 3] = 255;
-    }
-    ctx.putImageData(id, 0, 0);
-    return cv;
   }
 
   /* ---------------------------------------------------------- 决策 */
@@ -1436,7 +1713,9 @@
       var label = (p.text || '?') + '  ' + p.conf.toFixed(2);
       ctx.font = '600 ' + Math.max(12, Math.round(w / 46)) + 'px -apple-system,"Microsoft YaHei",sans-serif';
       var tw = ctx.measureText(label).width + 10;
-      var lx = clamp(q[0][0], 0, w - tw), ly = Math.max(0, q[0][1] - 24);
+      var tx = q.reduce(function (a, pt) { return Math.min(a, pt[0]); }, 1e9);
+      var ty = q.reduce(function (a, pt) { return Math.min(a, pt[1]); }, 1e9);
+      var lx = clamp(tx, 0, w - tw), ly = Math.max(0, ty - 24);
       ctx.fillStyle = 'rgba(6,13,20,.82)';
       ctx.fillRect(lx, ly, tw, 20);
       ctx.fillStyle = color;
@@ -1444,6 +1723,8 @@
       if (i === 0) {
         ctx.fillStyle = 'rgba(6,13,20,.5)';
         ctx.fillRect(lx, ly, tw, 20);
+        ctx.fillStyle = color;
+        ctx.fillText(label, lx + 5, ly + 15);
       }
     });
     return cv;
@@ -1457,8 +1738,8 @@
 
     var natW = source.width || source.naturalWidth;
     var natH = source.height || source.naturalHeight;
-    /* 上限 1200 长边：再大对准确率没帮助，只会拖慢 */
-    var cap = 1200;
+    /* 上限 1600 长边：比 v2 宽一点，远处小车牌少丢细节，又不至于拖垮手机 */
+    var cap = 1600;
     var scale = Math.min(1, cap / Math.max(natW, natH));
     var w = Math.max(1, Math.round(natW * scale)), h = Math.max(1, Math.round(natH * scale));
     var cv = makeCanvas(w, h);
@@ -1475,7 +1756,7 @@
 
     var plates = [];
     if (det.cands.length) {
-      det.cands.slice(0, sc.max_plates + 1).forEach(function (c) {
+      det.cands.forEach(function (c) {
         try {
           var p = readPlate(img, w, h, c, sc, timings);
           if (p.recog.chars.length >= 3) plates.push(p);
@@ -1488,8 +1769,6 @@
     plates.sort(function (a, b) {
       var rank = { accepted: 0, candidate: 1, rejected: 2 };
       if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
-      /* 状态相同时，看「这块区域切出来像不像车牌」而不是只看置信度：
-         格栅、车标这类伪候选偶尔能凑出高置信的错字，但切分永远不规整。 */
       var sa = (a.plate_score || 0), sb = (b.plate_score || 0);
       if (Math.abs(sa - sb) > 0.05) return sb - sa;
       return b.conf - a.conf;
@@ -1504,12 +1783,12 @@
         reason: '没有找到符合车牌长宽比与尺寸的候选区域——' +
           (det.diag.edgeMean !== undefined
             ? '颜色先验与边缘兜底都没命中（边缘均值 ' + det.diag.edgeMean + '）'
-            : '颜色先验未命中，可换一个场景（手持场景会放宽颜色与角度限制）'),
+            : '颜色先验未命中，可换到「手持抓拍」场景放宽底色与角度限制再试'),
         threshold: sc.conf_threshold,
         detection: { quad: [], bbox: [0, 0, 0, 0], score: 0, source: 'none', refined: false, height: 0, angle: 0 },
         quality: null, format: { text: '', raw_text: '', plate_type: 'unknown', type_name: '—', valid: false, format_score: 0, corrections: [], violations: [] },
-        recog: { text: '', conf_mean: 0, conf_min: 0, conf: 0, chars: [], variant: '—', tried: 0 },
-        warped: '', enhanced: '', binary: ''
+        recog: { text: '', conf_mean: 0, conf_min: 0, conf: 0, chars: [], variant: '—', tried: 0, layout: 0, flip: 0 },
+        warped: '', enhanced: '', binary: '', plate_score: 0
       };
     }
 
@@ -1518,7 +1797,7 @@
 
     return {
       ok: true,
-      engine: 'browser-v2',
+      engine: 'browser-v3',
       scenario: sc.key,
       scenario_name: sc.name,
       params: sc,
@@ -1530,21 +1809,22 @@
       quality_pre: best.quality,
       detections: det.cands.length,
       diagnosis: det.diag,
-      timings: timings
+      timings: timings,
+      template_source: TEMPLATE.source
     };
   }
 
-  /* ---------------------------------------------------------- 自测
-     用内置 9 张样例对标真值，算出引擎真实的字符准确率与整牌准确率。
-     这个数字是在用户浏览器里当场跑出来的，不是写死的。 */
+  /* ---------------------------------------------------------- 自测基准
+     真值已与样例图逐张核对：rotate 图上是皖A·A831X，green 图上是皖A·F07000；
+     fn 为「无前牌」负样本，不参与字准率统计。 */
   var GT = {
     'base.jpg': '皖AN6085',
     'blur.jpg': '皖AX186J',
     'challenge.jpg': '皖ANRQ10',
     'db.jpg': '赣D15M48',
     'fn.jpg': '',
-    'green.jpg': '皖AD09876',
-    'rotate.jpg': '皖A9F3K2',
+    'green.jpg': '皖AF07000',
+    'rotate.jpg': '皖AA831X',
     'tilt.jpg': '皖A8JC23',
     'weather.jpg': '皖A533R8'
   };
@@ -1576,25 +1856,35 @@
     SCENARIOS: SCENARIOS,
     GT: GT,
     _debug: {
-      colorMask: colorMask, label: label, close: close, detect: detect,
-      segment: segment, readPlate: readPlate, warp: warp, otsu: otsu,
-      makeBin: makeBin, charScoreOf: charScoreOf, cleanInk: cleanInk, labelIds: labelIds, binToCanvas: binToCanvas, toGray: toGray, enhanceCanvas: enhanceCanvas,
-      adaptiveBin: adaptiveBin, charBlock: charBlock, bimodality: bimodality, provinceFeature: provinceFeature, matchProvince: matchProvince, trimRows: trimRows, trimCols: trimCols, templates: function () { return TEMPLATE; }, charFeature: charFeature, matchChar: matchChar, scanPlate: function (src, scKey) {
-        /* 强制跑一遍检测，把候选原样吐出来，方便调参 */
+      colorMask: colorMask, labelComps: labelComps, orientedBox: orientedBox, detect: detect,
+      warpRect: warpRect, refineAngle: refineAngle, segment: segment, readPlate: readPlate,
+      otsu: otsu, makeBin: makeBin, charScoreOf: charScoreOf, cleanInk: cleanInk, labelIds: labelIds,
+      binToCanvas: binToCanvas, toGray: toGray, enhanceChannel: enhanceChannel,
+      adaptiveBin: adaptiveBin, charBlock: charBlock, bimodality: bimodality,
+      provinceFeature: provinceFeature, matchProvince: matchProvince, trimRows: trimRows, trimCols: trimCols,
+      templates: function () { return TEMPLATE; }, charFeature: charFeature, matchChar: matchChar,
+      runTrials: runTrials, checkFormat: checkFormat,
+      scanPlate: function (src, scKey) {
         var sc = SCENARIOS[scKey] || SCENARIOS.parking;
-        var cv = makeCanvas(src.naturalWidth, src.naturalHeight);
-        var ctx = cv.getContext('2d');
-        ctx.drawImage(src, 0, 0);
-        var img = ctx.getImageData(0, 0, cv.width, cv.height);
+        var natW = src.naturalWidth || src.width, natH = src.naturalHeight || src.height;
+        var scale = Math.min(1, 1600 / Math.max(natW, natH));
+        var w = Math.round(natW * scale), h = Math.round(natH * scale);
+        var cv = makeCanvas(w, h);
+        cv.getContext('2d').drawImage(src, 0, 0, w, h);
+        var img = cv.getContext('2d').getImageData(0, 0, w, h);
         buildTemplates();
-        return detect(img, cv.width, cv.height, sc);
+        return detect(img, w, h, sc);
       }
     },
     recognize: recognize,
     buildTemplates: buildTemplates,
+    checkFormat: checkFormat,
+    decide: decide,
     levenshtein: levenshtein,
     charAccuracy: charAccuracy,
-    version: '2.0'
+    bytesToB64: bytesToB64,
+    b64ToBytes: b64ToBytes,
+    version: '3.0'
   };
 
   root.HYJJ_ENGINE = api;

@@ -39,6 +39,13 @@
     batchRows: [],
     sampleNames: new Set(),
     batchDemoDone: false,
+    // 以下为交互增强所用的状态：当前查看的候选、人工纠错、四场景对照、手动预处理
+    selectedPlate: 0,
+    manual: null,
+    compare: null,
+    baseFile: null,
+    pre: { rot: 0, bright: 1, contrast: 1, crop: null },
+    runSeq: 0,
   };
 
   // ---------------------------------------------------------------- 工具
@@ -89,15 +96,23 @@
     });
   });
 
+  // 概览页的行动按钮：跳转到对应标签（仍用 replaceState，不新增地址）
+  document.querySelectorAll("[data-goto]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const v = btn.dataset.goto;
+      if (!v) return;
+      history.replaceState(null, "", "#" + v);
+      activateTab(v);
+      window.scrollTo(0, 0);
+    });
+  });
+
   // ---------------------------------------------------------------- 初始化
   function setupStatic() {
     $("staticBanner").hidden = false;
     if (window.HYJJ_BANNER_TEXT) $("staticBannerText").textContent = window.HYJJ_BANNER_TEXT;
     $("batchDemo").hidden = false;
-    const dz = $("dropzone").querySelector(".dz-main");
-    const sub = $("dropzone").querySelector(".dz-sub");
-    if (dz) dz.textContent = "点下面的样例图回放";
-    if (sub) sub.textContent = "离线演示只含内置样例 · 实时识别请在本地运行 app.py";
+    // 不再覆盖上传区的文案：本页的浏览器端引擎就是真实可用的，上传与样例都能跑
   }
 
   async function init() {
@@ -114,16 +129,14 @@
       renderSamples(smRes.samples || []);
 
       const note = (scRes.backend_note || []).join(" · ");
-      $("backendText").textContent = STATIC_MODE
-        ? "离线演示 · 内置真实推理结果"
-        : note || "推理服务就绪";
+      $("backendText").textContent = window.HYJJ_LIVE
+        ? "浏览器端引擎就绪 · 图片不上传"
+        : (STATIC_MODE ? "离线回放 · 引擎未启动" : note || "推理服务就绪");
       $("backendPill").classList.add("ok");
       fillBatchSelect();
 
-      // 首次进入自动跑一张样例，让页面上来就有内容，而不是一片空白
-      if ((smRes.samples || []).length) {
-        autoDemo(smRes.samples[0]);
-      }
+      // 首屏不再自动跑样例：空状态 + 三步引导，把「怎么用」先讲清楚
+      if (window.HYJJ_UPGRADE && window.HYJJ_UPGRADE.onInit) window.HYJJ_UPGRADE.onInit();
     } catch (err) {
       const msg = err && err.message ? err.message : String(err);
       $("backendText").textContent = "初始化失败：" + msg;
@@ -314,42 +327,67 @@
   });
 
   function handleFile(file) {
-    if (!file.type.startsWith("image/")) return toast("请上传图片文件");
-    // 识别在浏览器里跑，任何一张车图都能真的走完整条流水线
-    if (!window.HYJJ_LIVE) {
-      if (!state.sampleNames.has(file.name)) {
-        return toast("识别引擎没能启动（浏览器太旧？），暂时只能回放内置样例", 3600);
-      }
+    if (!file) return;
+    if (!file.type || !file.type.startsWith("image/")) {
+      // 有些系统给粘贴的图片不带 MIME，用后缀再兜一次
+      if (!/\.(jpe?g|png|webp|bmp|gif)$/i.test(file.name || "")) return toast("请上传图片文件（JPG / PNG / WebP）");
     }
+    if (!window.HYJJ_LIVE && !state.sampleNames.has(file.name)) {
+      return toast("识别引擎没能启动（浏览器太旧？），暂时只能回放内置样例", 3600);
+    }
+    state.baseFile = file;
     state.lastFile = file;
+    state.pre = { rot: 0, bright: 1, contrast: 1, crop: null };
+    if (window.HYJJ_UPGRADE && window.HYJJ_UPGRADE.onNewFile) window.HYJJ_UPGRADE.onNewFile();
     runSingle(file);
   }
 
   // ---------------------------------------------------------------- 单图识别
   async function runSingle(file) {
+    const seq = ++state.runSeq;
+    state.selectedPlate = 0;
+    state.manual = null;
+    state.compare = null;
     $("emptyState").hidden = true;
+    $("stageWrap").hidden = false;
     $("stageFlow").hidden = false;
-    $("statusBadge").className = "status-badge";
-    $("statusBadge").textContent = "识别中…";
+    const badge = $("statusBadge");
+    badge.className = "status-badge";
+    badge.textContent = "识别中…";
+    $("reasonBox").className = "reason-box";
     $("reasonBox").textContent = "正在跑推理流水线…";
-
-    const fd = new FormData();
-    fd.append("image", file, file.name);
-    fd.append("scenario", state.scenario);
+    if (window.HYJJ_UPGRADE && window.HYJJ_UPGRADE.onRunStart) window.HYJJ_UPGRADE.onRunStart();
 
     try {
+      // 手动预处理（旋转 / 框选裁剪 / 亮度对比度）在这里落到实际像素上
+      const payload = (window.HYJJ_UPGRADE && window.HYJJ_UPGRADE.buildFile)
+        ? await window.HYJJ_UPGRADE.buildFile(file)
+        : file;
+      if (seq !== state.runSeq) return;
+      const fd = new FormData();
+      fd.append("image", payload, file.name || "upload.jpg");
+      fd.append("scenario", state.scenario);
+
       const res = await fetch(api.recognize, { method: "POST", body: fd });
       const data = await res.json();
+      if (seq !== state.runSeq) return;
       if (!data.ok) throw new Error(data.message || "识别失败");
       state.lastResult = data;
       state.liveResult = data;
       state.refMode = false;
       renderResult(data);
       updateRefBtn();
+      if (window.HYJJ_UPGRADE && window.HYJJ_UPGRADE.afterResult) window.HYJJ_UPGRADE.afterResult(data);
     } catch (err) {
-      $("statusBadge").textContent = "出错";
-      $("reasonBox").textContent = err.message;
-      toast(err.message);
+      if (seq !== state.runSeq) return;
+      const msg = (err && err.message) || String(err);
+      badge.className = "status-badge rejected";
+      badge.textContent = "出错";
+      $("reasonBox").className = "reason-box rejected";
+      $("reasonBox").textContent = msg;
+      const vl = $("verdictLine");
+      if (vl) { vl.className = "verdict-line rejected"; vl.textContent = "识别出错：" + msg; }
+      toast("识别失败：" + msg, 3600);
     }
   }
 
@@ -429,6 +467,8 @@
     // 后展开的 data.timings 覆盖 total，保证显示的是真实端到端耗时。
     renderTimings(Object.assign({}, best.timings || {}, data.timings || {}));
     renderCandidates(data);
+    // 交互增强层（人工纠错 / 候选切换 / 四场景对照 / 诊断建议 / 分步回放）统一在此接管
+    if (window.HYJJ_UPGRADE && window.HYJJ_UPGRADE.renderAll) window.HYJJ_UPGRADE.renderAll(data);
   }
 
   function renderChars(best) {
@@ -1185,10 +1225,27 @@
     $("liveMeta").textContent = `场景「${currentScenario().name || key}」· 9 张样例当场推理`;
   }
 
+  // 供交互增强脚本（single.js）调用的公开接口
+  function setScenario(key, rerun) {
+    if (!state.scenarios.some((s) => s.key === key)) return;
+    state.scenario = key;
+    liveEvalKey = "";
+    renderScenarios();
+    fillBatchSelect();
+    if (rerun && state.lastFile) runSingle(state.lastFile);
+  }
+
+  window.HYJJ_APP = {
+    state, toast, pct, ms, el, activateTab, renderScenarios, runSingle, renderResult,
+    updateRefBtn, currentScenario, setScenario, handleFile,
+    renderCandidates, renderChars, renderGtChip,
+  };
+
   // ---------------------------------------------------------------- 启动
   init().then(() => {
-    // 支持 #metrics / #batch / #principle 直接定位到对应标签页
+    // 支持 #home / #single / #batch / #metrics / #principle 直接定位；没有 hash 时默认进「项目概览」
     const hash = (location.hash || "").replace("#", "");
-    if (["metrics", "batch", "principle"].includes(hash)) activateTab(hash);
+    const allowed = ["home", "single", "batch", "metrics", "principle"];
+    activateTab(allowed.includes(hash) ? hash : "home");
   });
 })();

@@ -66,6 +66,7 @@
       quality: p.quality || null,
       format: p.format || null,
       recog: p.recog || null,
+      plate_score: p.plate_score != null ? p.plate_score : null,
       warped: p.warped || "",
       enhanced: p.enhanced || "",
       binary: p.binary || "",
@@ -219,5 +220,5 @@
   window.HYJJ_SAMPLE_BASE = "samples/";
   window.HYJJ_API_BASE = "api";
   window.HYJJ_BANNER_TEXT =
-    "识别在你这台设备的浏览器里完成：颜色先验定位 → 透视矫正 → 多假设二值化 → 版式约束切分 → 模板匹配 → 场景阈值决策。上传自己的车图也能跑，图片不上传服务器。";
+    "识别全部在你自己的浏览器里完成：颜色/边缘找候选 → 旋转框矫正 → 对比度增强与二值化 → 投影切分 → 字形模板匹配 → 版式校验与场景阈值决策。上传的车图不会发往任何服务器。";
 })();
