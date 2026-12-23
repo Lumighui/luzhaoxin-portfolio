@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>失败墙：规则漏掉的错与冤枉的图</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="">
+<nav class="nav">
+  <div class="brand">雨雪天车牌识别<small>课程项目</small></div>
+<a href="index.html">首页</a><a href="workbench.html">工作台</a><a href="method.html">方法</a><a href="experiments.html">实验</a><a href="failures.html" class="on">失败墙</a><a href="appendix.html">附录</a>
+  <div class="spacer"></div>
+</nav>
+<div class="claim">三视角答案不一致 → 转人工复核；雪 test 上放行集整牌错误率 <b class="num">4.47% → 1.32%</b>，但不比只看置信度更准；合成雨会骗人。</div>
+<main>
+<header class="page-head">
+  <h1>失败墙：规则漏掉的错与冤枉的图</h1>
+</header>
+<section>
+  <p class="lead-big">规则漏掉了什么：<b>C 类 6 例三视角答案一致却全错，规则 D 抓不到。</b></p>
+  <div class="tri">
+    <div class="stat"><span class="tag">A 分歧抓到</span><div class="big">7</div><div class="sub">三视角不一致，原图确实错了</div></div>
+    <div class="stat"><span class="tag">B 分歧冤枉</span><div class="big">7</div><div class="sub">三视角不一致，原图其实是对的</div></div>
+    <div class="stat"><span class="tag">C 一致却错</span><div class="big">6</div><div class="sub">三个答案一致，但都错了</div></div>
+  </div>
+  <p class="fine">共 20 例，全部取自雪 dev；正文只放 6 例（每类前 2 例），全部 20 例见附录 F1。</p>
+</section>
+<section>
+  <h2>六例卡片</h2>
+  <div class="cards">
+    <article class="fcard" id="fail-1"><div class="fc-h"><span class="badge a">A</span><span>#1 · 分歧抓到（原图错）</span><span class="muted">雪 dev</span></div><img src="assets/fail/01_crop.png" alt="失败墙第 1 例的车牌裁剪图"><table class="views"><tr><td>原图</td><td class="plate">皖AS0670</td><td class="sc">0.7249</td></tr><tr><td>中值3+CLAHE</td><td class="plate">皖A50670</td><td class="sc">0.7377</td></tr><tr><td>补边4px</td><td class="plate">皖AS0670</td><td class="sc">0.7838</td></tr></table><span class="dec review">三视角答案不一致 → 规则 D 转人工复核</span><details><summary>真值（默认折叠）</summary><p>真值 <b class="num">皖AS067D</b>；原图答案错误。</p></details><p class="note"><b>归因（笔记 #1）：</b>真值：皖AS067D；原图读成了皖AS0670，错在第7个字；中值3+CLAHE视角读成了皖A50670，错在了第3和7个字，补边4px视角读成了皖AS0670，错在了第7个字；我觉得是因为：在原图中第7个字的像素很模糊，“D”和“0”很相似；中值3+CLAHE和补边视角和原图没多很大区别。</p></article><article class="fcard" id="fail-2"><div class="fc-h"><span class="badge a">A</span><span>#2 · 分歧抓到（原图错）</span><span class="muted">雪 dev</span></div><img src="assets/fail/02_crop.png" alt="失败墙第 2 例的车牌裁剪图"><table class="views"><tr><td>原图</td><td class="plate">皖NS3A661</td><td class="sc">0.7663</td></tr><tr><td>中值3+CLAHE</td><td class="plate">皖NS3A66</td><td class="sc">0.8194</td></tr><tr><td>补边4px</td><td class="plate">皖NS3A66</td><td class="sc">0.8442</td></tr></table><span class="dec review">三视角答案不一致 → 规则 D 转人工复核</span><details><summary>真值（默认折叠）</summary><p>真值 <b class="num">皖NS3A66</b>；原图答案错误。</p></details><p class="note"><b>归因（笔记 #2）：</b>真值：皖NS3A66；原图读成了皖NS3A661，错在第7个字后多读了一个“1”；其他视角都对；我觉得是因为：原图错误的原因我不知道，中值3+CLAHE视角使车牌上的字符变得更加明显，补边视角我也不知道原因。</p></article><article class="fcard" id="fail-5"><div class="fc-h"><span class="badge b">B</span><span>#5 · 分歧冤枉（原图对）</span><span class="muted">雪 dev</span></div><img src="assets/fail/05_crop.png" alt="失败墙第 5 例的车牌裁剪图"><table class="views"><tr><td>原图</td><td class="plate">皖ALD085</td><td class="sc">0.8109</td></tr><tr><td>中值3+CLAHE</td><td class="plate">皖AL0085</td><td class="sc">0.7888</td></tr><tr><td>补边4px</td><td class="plate">皖ALD085</td><td class="sc">0.7586</td></tr></table><span class="dec review">三视角答案不一致 → 规则 D 转人工复核</span><details><summary>真值（默认折叠）</summary><p>真值 <b class="num">皖ALD085</b>；原图答案正确。</p></details><p class="note"><b>归因（笔记 #5）：</b>真值：皖ALD085；原图读对了，皖ALD085；中值3+CLAHE视角读成了皖AL0085，错在第4个字，补边4px视角读对了；我觉得是因为：中值3+CLAHE视角在进行中值滤波和CLAHE后，有些像素被抹掉，导致图中第4个字“D”和“0”非常相似，导致机器误判。</p></article><article class="fcard" id="fail-6"><div class="fc-h"><span class="badge b">B</span><span>#6 · 分歧冤枉（原图对）</span><span class="muted">雪 dev</span></div><img src="assets/fail/06_crop.png" alt="失败墙第 6 例的车牌裁剪图"><table class="views"><tr><td>原图</td><td class="plate">皖ATJ700</td><td class="sc">0.7868</td></tr><tr><td>中值3+CLAHE</td><td class="plate">皖AIJ700</td><td class="sc">0.7500</td></tr><tr><td>补边4px</td><td class="plate">皖ATJ700</td><td class="sc">0.8766</td></tr></table><span class="dec review">三视角答案不一致 → 规则 D 转人工复核</span><details><summary>真值（默认折叠）</summary><p>真值 <b class="num">皖ATJ700</b>；原图答案正确。</p></details><p class="note"><b>归因（笔记 #6）：</b>真值：皖ATJ700；原图读对了，皖ATJ700；中值3+CLAHE视角读成了皖AIJ700，错在了第3个字，补边4px视角读对了；我觉得是因为：中值3+CLAHE视角进行中值滤波和CLAHE后，第3个字“T”上面的一横像素偏低，导致机器误把它识别成了干扰而没有识别出来。</p></article><article class="fcard" id="fail-9"><div class="fc-h"><span class="badge c">C</span><span>#9 · 一致却错（规则漏掉的错）</span><span class="muted">雪 dev</span></div><img src="assets/fail/09_crop.png" alt="失败墙第 9 例的车牌裁剪图"><table class="views"><tr><td>原图</td><td class="plate">皖A13629</td><td class="sc">0.7262</td></tr><tr><td>中值3+CLAHE</td><td class="plate">皖A13629</td><td class="sc">0.6149</td></tr><tr><td>补边4px</td><td class="plate">皖A13629</td><td class="sc">0.8006</td></tr></table><span class="dec pass">三个答案一致 → 规则 D 放行</span><details><summary>真值（默认折叠）</summary><p>真值 <b class="num">皖A136Z9</b>；原图答案错误。</p></details><p class="note"><b>归因（笔记 #9）：</b>真值：皖A136Z9；原图读成了皖A13629，错在第6个字；其他视角都不对，错误和原图一致；我觉得是因为：我不知道原因</p></article><article class="fcard" id="fail-10"><div class="fc-h"><span class="badge c">C</span><span>#10 · 一致却错（规则漏掉的错）</span><span class="muted">雪 dev</span></div><img src="assets/fail/10_crop.png" alt="失败墙第 10 例的车牌裁剪图"><table class="views"><tr><td>原图</td><td class="plate">苏A57057</td><td class="sc">0.8311</td></tr><tr><td>中值3+CLAHE</td><td class="plate">苏A57057</td><td class="sc">0.8641</td></tr><tr><td>补边4px</td><td class="plate">苏A57057</td><td class="sc">0.8409</td></tr></table><span class="dec pass">三个答案一致 → 规则 D 放行</span><details><summary>真值（默认折叠）</summary><p>真值 <b class="num">苏A57D57</b>；原图答案错误。</p></details><p class="note"><b>归因（笔记 #10）：</b>真值：苏A57D57；原图读成了苏A57057，错在第5个字；其他视角都不对，错误和原图一致；我觉得是因为：原图中第5个字D的像素和0非常相似，而其他视角进行处理后没有太大的区别，因此三个视角是一致的，但都是错误的。</p></article>
+  </div>
+  <p class="fine">卡片上的归因全部照抄 <span class="num">docs/笔记_复核分歧.md</span>（#1–#20，共 20 行，作者看图手写）；网站不生成任何归因。</p>
+</section>
+<div class="apx-links">附录：<a href="appendix.html#f1">F1 全部 20 例卡片</a> · <a href="appendix.html#f2">F2 20 例笔记原文</a></div>
+</main>
+<footer class="foot">识别权重为 RapidOCR 自带现成模型（<span class="num">ch_PP-OCRv3_rec_infer.onnx</span>），本项目不训练、不改权重。页面数字由 <span class="num">src/build_site_pages.py</span> 从 <span class="num">site/assets/data.js</span> 生成，与 <span class="num">data/eval</span> 同源。</footer>
+
+</body>
+</html>

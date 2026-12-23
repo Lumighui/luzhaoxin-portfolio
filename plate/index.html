@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雨雪天车牌识别 · 三视角分歧转人工</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="home">
+<nav class="nav">
+  <div class="brand">雨雪天车牌识别<small>课程项目</small></div>
+<a href="index.html" class="on">首页</a><a href="workbench.html">工作台</a><a href="method.html">方法</a><a href="experiments.html">实验</a><a href="failures.html">失败墙</a><a href="appendix.html">附录</a>
+  <div class="spacer"></div>
+</nav>
+<main>
+<section class="hero">
+  <div class="backdrop" role="presentation"></div>
+  <div class="veil" role="presentation"></div>
+  <div class="stage">
+    <img src="assets/img/hero-bg.jpg" alt="红绿灯与摄像头下行驶的红色小汽车（示意插画）">
+    <h1>这个项目做的不是<br>“让识别器更准”，<br>而是<em>让机器知道哪些图<br>不该自己放行</em>。</h1>
+    <p class="quote">在雨雪天里进行车牌识别时，若采用三个视角进行识别并看3个视角的置信度最终得出答案的方式，识别器往往容易出错。本项目作业采用若三视角答案不一致时自动转人工识别的方式，虽然它并不比&quot;只看置信度&quot;更准，但能换来放行部分错误减少。</p>
+  </div>
+</section>
+<section class="home-body" aria-label="关键数字与边界">
+  <div class="home-panel">
+    <div class="home-numbers">
+      <div class="stat">
+        <span class="tag">放行集整牌错误率 · 雪 test 760 图 / 740 牌</span>
+        <div class="big">4.47% <span class="arrow">→</span> <span class="to">1.32%</span></div>
+        <div class="sub">把约 20% 的图转人工复核；相对降低 70.6%（95% CI 51.9% ~ 87.5%）</div>
+      </div>
+      <div class="stat">
+        <span class="tag">但并不比“只看置信度”更准</span>
+        <div class="big">D − S = −0.82pt</div>
+        <div class="sub">同样复核率下 S 为 2.14%；95% CI −1.97 ~ +0.33pt，跨 0</div>
+      </div>
+    </div>
+    <p class="home-terms">术语：放行集整牌错误率 = 被机器自动放行的图里，整牌全对率 &lt; 1 的比例；覆盖率 = 1 − 复核率；规则 D = 三视角答案不一致 → 转人工复核；S = 只看原图置信度，置信度低的转人工；R0 = 随机复核同样比例。</p>
+    <div class="home-boundary">
+      <p class="neg-lead">多视角仲裁（取三视角里把握分最高的答案）并不提高准确率：真实雪 test −1.71pt（95% CI −2.77 ~ −0.66pt，不含 0），合成雨 test 却 +14.48pt（95% CI +10.11 ~ +18.59pt，不含 0）。<b>合成雨会骗人。</b></p>
+    </div>
+  </div>
+</section>
+<div class="home-apx">
+<div class="apx-links">附录：<a href="appendix.html#a1">A1 数字来源对照</a> · <a href="appendix.html#a3">A3 预注册判定原文与冻结记录</a></div>
+</div>
+</main>
+<footer class="foot">识别权重为 RapidOCR 自带现成模型（<span class="num">ch_PP-OCRv3_rec_infer.onnx</span>），本项目不训练、不改权重。页面数字由 <span class="num">src/build_site_pages.py</span> 从 <span class="num">site/assets/data.js</span> 生成，与 <span class="num">data/eval</span> 同源。</footer>
+
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实验：复核约 20%，放行错误率 4.47% → 1.32%</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="">
+<nav class="nav">
+  <div class="brand">雨雪天车牌识别<small>课程项目</small></div>
+<a href="index.html">首页</a><a href="workbench.html">工作台</a><a href="method.html">方法</a><a href="experiments.html" class="on">实验</a><a href="failures.html">失败墙</a><a href="appendix.html">附录</a>
+  <div class="spacer"></div>
+</nav>
+<div class="claim">三视角答案不一致 → 转人工复核；雪 test 上放行集整牌错误率 <b class="num">4.47% → 1.32%</b>，但不比只看置信度更准；合成雨会骗人。</div>
+<main>
+<header class="page-head">
+  <h1>实验：复核约 20%，放行错误率 4.47% → 1.32%</h1>
+  <p class="notice">雪 test 760 图 / 740 牌，一次性结果（2026-12-23，test 只报一次）。</p>
+</header>
+<section>
+  <div class="tri">
+    <div class="stat">
+      <span class="tag">规则 D · 三视角分歧 → 复核</span>
+      <div class="big">1.32%</div>
+      <div class="sub">95% CI 0.49% ~ 2.29%</div>
+    </div>
+    <div class="stat">
+      <span class="tag">规则 S · 只看原图置信度</span>
+      <div class="big">2.14%</div>
+      <div class="sub">95% CI 0.99% ~ 3.30%</div>
+    </div>
+    <div class="stat">
+      <span class="tag">规则 R0 · 随机复核同比例</span>
+      <div class="big">4.47%</div>
+      <div class="sub">等于不复核整牌错误率</div>
+    </div>
+  </div>
+  <p class="tri-cap">覆盖率 80%（复核 20%）处的放行集整牌错误率 · 雪 test</p>
+  <table class="tbl">
+    <thead><tr><th>指标</th><th>值</th><th>95% CI</th></tr></thead>
+    <tbody>
+      <tr><td>不复核整牌错误率</td><td class="v">4.47%</td><td class="ci">3.05% ~ 5.96%</td></tr>
+      <tr><td>三视角分歧率（= 规则 D 的自然复核率）</td><td class="v">20.39%</td><td class="ci">17.46% ~ 23.41%</td></tr>
+      <tr><td>分歧时原图错</td><td class="v">16.77%</td><td class="ci">10.83% ~ 22.86%</td></tr>
+      <tr><td>一致时原图错</td><td class="v">1.32%</td><td class="ci">0.50% ~ 2.28%</td></tr>
+    </tbody>
+  </table>
+  <p class="fine">口径：放行集整牌错误率 = 被机器自动放行的图里整牌全对率 &lt; 1 的比例；覆盖率 = 1 − 复核率；CI 按车牌整簇 bootstrap（B = 2000，seed 42）。</p>
+</section>
+<section>
+  <h2>风险-覆盖曲线</h2>
+  <figure class="fig">
+    <img src="assets/fig/fig1_risk_coverage.svg" alt="雪 test 风险-覆盖曲线：覆盖率 70%、80%、90%、95%、100% 处规则 D、S、R0 的放行集整牌错误率">
+  </figure>
+</section>
+<section>
+  <h2>预注册判定 R1–R5</h2>
+  <table class="tbl verdict">
+    <thead><tr><th>判定</th><th>结果</th><th>关键数字</th></tr></thead>
+    <tbody>
+      <tr><td class="k"><span class="num">R1</span> D 优于 S</td><td class="res"><span class="fail">不通过</span></td><td>D 1.32% vs S 2.14%；D − S = −0.82pt（95% CI −1.97 ~ +0.33pt，跨 0）</td></tr><tr><td class="k"><span class="num">R2</span> D 确实有用</td><td class="res"><span class="pass">通过</span></td><td>4.47% → 1.32%，相对降低 70.6%（95% CI 51.9% ~ 87.5%）</td></tr><tr><td class="k"><span class="num">R3</span> 代价可接受</td><td class="res"><span class="pass">通过</span></td><td>自然复核率 20.39%；三视角中位 34.39 ms（p95 38.03、max 44.56）；757 张里 14 张（1.85%）超过 40 ms（口径按中位数）</td></tr><tr><td class="k"><span class="num">R4</span> 外部不掉</td><td class="res"><span class="pass">通过</span></td><td>真实雨 dev 99：D 0.00% vs S 1.27%；真实雨 test 177：D 0.70% vs S 1.41%（差值 CI −2.11 ~ 0.00pt）</td></tr><tr><td class="k"><span class="num">R5</span> 负结果如实</td><td class="res"><span class="as-is">如实报</span></td><td>见下段</td></tr>
+    </tbody>
+  </table>
+</section>
+<section>
+  <h2>负结果：合成雨会骗人</h2>
+  <div class="negbox">
+    <p class="neg-lead">多视角仲裁 − 原图 的整牌准确率差（负值 = 仲裁更差）：</p>
+    <ul class="plain"><li>雪 test：−1.71pt（95% CI −2.77 ~ −0.66pt）</li><li>真实雨 test：+0.56pt（95% CI −1.13 ~ +2.82pt）</li><li>合成雨 test：+14.48pt（95% CI +10.11 ~ +18.59pt）</li></ul>
+    <p class="neg-tail">真实雪 test 上仲裁掉点 −1.71pt；真实雨 test 差值为 +0.56pt（95% CI −1.13 ~ +2.82pt，跨 0）；合成雨上却大涨 +14.48pt。<b>合成雨会骗人。</b></p>
+  </div>
+</section>
+<p class="fine">辅助：dev 定的 τ = 0.783 用到 test → 复核 19.61%、放行 611 张、放行集错误率 2.13%（不参与主比较）。<br>dev 对照：雪 dev 757 张，不复核 4.23%、分歧 20.21%、D 0.99%、S 2.31%、D − S −1.32pt（95% CI −2.48 ~ −0.33pt）——dev 不是结论。</p>
+<section>
+  <h2>复现</h2>
+  <ul class="plain">
+    <li>一条命令：<span class="mono">&quot;C:/Users/luchaoxin/anaconda3/python.exe&quot; run_all.py</span>（只读，不覆盖冻结文件）。</li>
+    <li>依赖：<span class="mono">requirements.txt</span>；可选 <span class="mono">--smoke 20</span> 现场验证推理流程。</li>
+    <li>已知遗留：识别权重现成；<span class="mono">src/eval.py</span> 的 B/E/G 路线与 <span class="mono">src/rain_index.py</span> 属旧路线，新方案只用其中的识别器封装。</li>
+  </ul>
+</section>
+<div class="apx-links">附录：<a href="appendix.html#d1">D1 风险-覆盖完整数值表</a> · <a href="appendix.html#d2">D2 延迟实验明细</a> · <a href="appendix.html#d3">D3 复现细节</a></div>
+</main>
+<footer class="foot">识别权重为 RapidOCR 自带现成模型（<span class="num">ch_PP-OCRv3_rec_infer.onnx</span>），本项目不训练、不改权重。页面数字由 <span class="num">src/build_site_pages.py</span> 从 <span class="num">site/assets/data.js</span> 生成，与 <span class="num">data/eval</span> 同源。</footer>
+
+</body>
+</html>
