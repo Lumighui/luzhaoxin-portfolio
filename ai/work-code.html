@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>代码学习与开发 · 我和我的AI们</title>
-<meta name="description" content="Worklog 03：用 Codex 完成课程作业、调试代码并读懂复杂逻辑。">
+<title>代码学习与开发 · 与 AI 协作 · 我和我的AI们</title>
+<meta name="description" content="Worklog 03：我先写初版，Codex 补位、调试、拆解逻辑；听完讲解我复述并重写一遍，能讲清楚才算学会。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241a44'/%3E%3Cpath d='M16 30 L18 14 L30 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Cpath d='M48 30 L46 14 L34 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Ccircle cx='32' cy='38' r='15' fill='%231d1533'/%3E%3Ccircle cx='26' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3Ccircle cx='38' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3C/svg%3E">
 <script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('px-nav'))document.documentElement.classList.add('px-arrive');}catch(e){}</script>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/work.css">
 </head>
-<body class="work-page" style="--accent:#6f9bff;--accent-soft:rgba(111,155,255,.14)">
+<body class="work-page" style="--accent:#6f9bff;--accent-soft:rgba(111,155,255,.15);--accent-line:rgba(111,155,255,.34)">
 
 <div class="work-bg" aria-hidden="true"></div>
 
@@ -27,174 +27,146 @@
   <div class="work-top">
     <a class="back-link" href="showcase.html">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-      返回使用情况
+      返回三条协作流
     </a>
     <span class="work-crumb">03 / 03</span>
   </div>
 
   <header class="work-hero">
-    <div>
-      <div class="eyebrow reveal">WORKLOG 03 · CODE</div>
-      <h1 class="reveal d1">作业能交，<br>原理也得说得清</h1>
+    <div class="hero-main">
+      <div class="eyebrow reveal">WORKLOG 03 · 与 AI 协作 / CODE</div>
+      <h1 class="reveal d1">我先写，它来补，<br><em>最后必须我讲得清。</em></h1>
       <div class="hero-tags reveal d2">
-        <span>Coursework</span><span>Debug</span><span>Explain</span>
+        <span class="tag-me">我先写</span>
+        <span class="tag-ai">AI 补位讲解</span>
+        <span class="tag-me">我复述重写</span>
       </div>
     </div>
-    <p class="lead reveal d2">
-      让 AI 直接给答案是最快的，但那样什么也学不到。我的用法反过来：先自己写，卡住了再让它讲；
-      讲完我复述一遍，复述不出来就重来。慢一点，但真的会了。
-    </p>
-  </header>
 
-  <div class="timebar reveal">
-    <div class="tb-top">
-      <span class="tb-title">TIME SPENT · 一个作业的时间账</span>
-      <span class="tb-note">写出来只占一半，另一半花在把它讲清楚、再重写一遍上</span>
-    </div>
-    <div class="tb-track">
-      <div class="tb-seg" style="--w:30%;--bg:rgba(111,155,255,.34)"><b>30%</b><span>自己写初版</span></div>
-      <div class="tb-seg" style="--w:20%;--bg:rgba(111,155,255,.18)"><b>20%</b><span>AI 补位</span></div>
-      <div class="tb-seg" style="--w:35%;--bg:rgba(111,155,255,.5)"><b>35%</b><span>理解与复述</span></div>
-      <div class="tb-seg" style="--w:15%;--bg:rgba(255,255,255,.09)"><b>15%</b><span>自己重写</span></div>
-    </div>
-    <div class="tb-legend">
-      <span style="--bg:rgba(111,155,255,.34)"><i></i>自己写初版 30%</span>
-      <span style="--bg:rgba(111,155,255,.18)"><i></i>AI 补位 20%</span>
-      <span style="--bg:rgba(111,155,255,.5)"><i></i>理解与复述 35%</span>
-      <span style="--bg:rgba(255,255,255,.09)"><i></i>自己重写 15%</span>
-    </div>
-  </div>
+    <aside class="ratio-card reveal d2" aria-label="协作配比">
+      <div class="ratio-cap"><span>协作配比</span><span>WHO DOES THE WORK</span></div>
+      <div class="ratio-nums">
+        <div class="rn me"><b>80<small>%</small></b><span>我 · 初版 / 复述 / 重写</span></div>
+        <div class="rn ai"><b>20<small>%</small></b><span>AI · 补位 / 调试 / 讲解</span></div>
+      </div>
+      <div class="ratio-bar" aria-hidden="true">
+        <i class="seg me" style="--w:80%"></i><i class="seg ai" style="--w:20%"></i>
+      </div>
+      <div class="ratio-legend">
+        <span><i class="dot"></i>我自己 80%</span>
+        <span><i class="dot ai"></i>Codex 补位 20%</span>
+      </div>
+      <p class="ratio-note"><b>Codex 只占两成，但这两成很关键。</b>先写初版、听讲解、复述、重写，八成时间在我这边——代码最后署我的名字，我必须能讲清楚。</p>
+    </aside>
+  </header>
 
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">01</span>
-      <h2>开发流程</h2>
-      <p>先暴露问题，再让 AI 补位，最后自己重写一遍</p>
+      <div class="sec-title">
+        <h2>协作回路</h2>
+        <p class="claim">先自己写，卡住再让它补，<em>最后自己重写一遍</em>。</p>
+      </div>
+      <p class="sec-note">四步里我只把第二步交出去。目标不是&ldquo;能跑&rdquo;，是&ldquo;我能解释每一行为什么这么写&rdquo;。</p>
     </div>
 
-    <article class="flow-block reveal">
-      <div class="fb-head">
-        <div class="fb-badge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 8l-4 4 4 4"/><path d="M15 8l4 4-4 4"/><path d="M13 5l-2 14"/></svg>
-        </div>
-        <h3>代码学习与开发</h3>
-        <span class="fb-note">目标是"能解释"，不是"能跑"</span>
-      </div>
-      <div class="flow four">
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 01</span><span class="fs-badge">自学</span></div>
-          <h4>我先写</h4>
-          <p>按课件自己搭结构，写不下去的地方在旁边标出来。先把问题暴露出来，别一上来就问。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 02</span><span class="fs-badge">开发</span></div>
-          <h4>Codex 接手</h4>
-          <p>补实现、修报错，同时解释"为什么要这么写"。它掉链子的时候，我自己回头查文档。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 03</span><span class="fs-badge">讲解</span></div>
-          <h4>逐行讲解</h4>
-          <p>让它把关键函数拆开讲，讲完我复述一遍。复述错了，说明我只是"看懂了"而不是"会了"。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 04</span><span class="fs-badge">重写</span></div>
-          <h4>我重写一遍</h4>
-          <p>用自己理解的方式改写，跑通、能解释，才算真学会。这一步最慢，但也最值。</p>
-        </div>
-      </div>
-    </article>
+    <ol class="loop reveal">
+      <li class="loop-step owner-me">
+        <div class="loop-top"><span class="loop-idx">STEP 01</span><span class="who me">我</span></div>
+        <h4>先写初版<small>DRAFT</small></h4>
+        <p>按课件自己搭结构，写不下去的地方在旁边标出来。先把问题暴露出来，别一上来就问。</p>
+        <div class="loop-out"><b>交出</b>带着卡点的初版</div>
+      </li>
+      <li class="loop-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+      <li class="loop-step owner-ai">
+        <div class="loop-top"><span class="loop-idx">STEP 02</span><span class="who ai">AI</span></div>
+        <h4>接手补位<small>PAIR</small></h4>
+        <p>Codex 补实现、修报错，同时解释&ldquo;为什么要这么写&rdquo;。它掉链子的时候，我自己回头查文档。</p>
+        <div class="loop-out"><b>交回</b>能跑的版本 + 为什么</div>
+      </li>
+      <li class="loop-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+      <li class="loop-step owner-both">
+        <div class="loop-top"><span class="loop-idx">STEP 03</span><span class="who both">一起</span></div>
+        <h4>讲解 · 复述<small>EXPLAIN</small></h4>
+        <p>让它把关键函数拆开讲，讲完我复述一遍。复述错了，说明我只是&ldquo;看懂了&rdquo;而不是&ldquo;会了&rdquo;。</p>
+        <div class="loop-out"><b>交回</b>我自己的理解</div>
+      </li>
+      <li class="loop-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+      <li class="loop-step owner-me">
+        <div class="loop-top"><span class="loop-idx">STEP 04</span><span class="who me">我</span></div>
+        <h4>重写一遍<small>REWRITE</small></h4>
+        <p>用自己理解的方式改写，跑通、能解释，才算真学会。这一步最慢，但也最值。</p>
+        <div class="loop-out"><b>交出</b>能跑、也能讲的代码</div>
+      </li>
+    </ol>
   </section>
 
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">02</span>
-      <h2>角色分工</h2>
-      <p>它当结对程序员，我当那个必须签字的人</p>
+      <div class="sec-title">
+        <h2>分工与规矩</h2>
+        <p class="claim">它当结对程序员，<em>我当那个必须签字的人</em>。</p>
+      </div>
+      <p class="sec-note">它可以把代码写对，但不能替我理解。分工与三条规矩，都是为了防止&ldquo;能跑但不会&rdquo;。</p>
     </div>
 
-    <div class="roles two">
-      <article class="role reveal">
-        <div class="role-top">
-          <div class="role-ava"><img src="assets/img/me.webp" alt="我的头像"></div>
-          <div>
-            <div class="role-name">我自己</div>
-            <div class="role-title">LEARNER / OWNER</div>
-          </div>
+    <div class="split">
+      <article class="party me reveal">
+        <div class="party-head">
+          <span class="who me">我</span>
+          <h3>学习者与验收者</h3>
+          <span class="party-role">LEARNER / OWNER</span>
         </div>
-        <p>学习者与验收者。写下第一版、提问、复述、重写。代码最后署的是我的名字，所以必须我能讲清楚。</p>
-        <div class="role-chips"><span>写初版</span><span>提问</span><span>重写</span></div>
+        <p>写下第一版、提问、复述、重写。代码最后署的是我的名字，所以必须我能讲清楚。</p>
+        <ul class="duties">
+          <li><b>写初版</b>先自己搭，标出卡点</li>
+          <li><b>提问</b>给出猜测，再让它验证</li>
+          <li><b>复述</b>用自己的话讲一遍逻辑</li>
+          <li><b>重写</b>合上对话，从头写通</li>
+        </ul>
+        <p class="party-creed"><b>我的验收线</b>关掉对话，也能用人话讲一遍。</p>
+        <div class="role-chips"><span>写初版</span><span>提问</span><span>复述</span><span>重写</span></div>
       </article>
 
-      <article class="role reveal d1">
-        <div class="role-top">
-          <div class="role-ava soft" style="background:rgba(91,124,250,.16)"><img src="assets/img/agent-codex.png" alt="Codex"></div>
-          <div>
-            <div class="role-name">Codex</div>
-            <div class="role-title">PAIR PROGRAMMER</div>
-          </div>
+      <article class="party reveal d1">
+        <div class="party-head">
+          <span class="who ai">AI</span>
+          <h3>结对程序员与讲解员</h3>
+          <span class="party-role">PAIR / TUTOR</span>
         </div>
-        <p>结对程序员与讲解员。补实现、读报错、拆逻辑。逻辑缜密是它最大的优点，偶尔掉链子就得靠自己兜。</p>
+        <p>Codex 补实现、读报错、拆逻辑。逻辑缜密是它最大的优点，偶尔掉链子就得靠自己兜。</p>
+        <div class="crew">
+          <div class="crew-row"><b>补实现<small>IMPLEMENT</small></b><span>按我的初版补完，不替我推倒重来，保留我自己写的结构。</span></div>
+          <div class="crew-row"><b>读报错<small>DEBUG</small></b><span>指出真正出错的那一行，以及为什么错，而不是只丢给我一份改好的代码。</span></div>
+          <div class="crew-row"><b>拆讲解<small>EXPLAIN</small></b><span>拆关键函数、解释这么写的原因，并接受我复述一遍的检查。</span></div>
+        </div>
         <div class="role-chips"><span>实现</span><span>调试</span><span>讲解</span></div>
       </article>
+    </div>
+
+    <div class="pact reveal">
+      <div class="pact-side">
+        <span class="pact-kicker">OUR RULES · 01—03</span>
+        <h3>我们之间的三条规矩</h3>
+        <p>让 AI 慢一点给答案，让我自己快一点学会。</p>
+      </div>
+      <ol>
+        <li><b>先写再问</b>先自己搭结构、标出卡点，别一上来就要完整答案。没有自己的尝试，它的解释也接不住。</li>
+        <li><b>先猜再验</b>报错先自己读三行、给出猜测，再让 Codex 验证或纠正。这样下次同类错误能自己认出来。</li>
+        <li><b>讲不出就重写</b>它补的每一段，我都要能关掉对话讲出来。讲不出，说明还只是&ldquo;看懂了&rdquo;，回去重写。</li>
+      </ol>
     </div>
   </section>
 
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">03</span>
-      <h2>一次真实调试的现场</h2>
-      <p>控制台里那个 0，教我的比十页文档都多</p>
-    </div>
-
-    <article class="flow-block reveal">
-      <div class="fb-head">
-        <div class="fb-badge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-        </div>
-        <h3>为什么列表永远是空的</h3>
-        <span class="fb-note">六个请求全都 200，可结果一个也没进数组</span>
+      <div class="sec-title">
+        <h2>什么时候不该直接问</h2>
+        <p class="claim">不是所有卡住都值得立刻求助，<em>有些问法会把学习效果一起抵消掉</em>。</p>
       </div>
-
-      <div class="pit-rows">
-        <div class="pit-row"><b>症状</b><span>批量上传六张图，进度条瞬间跑满，列表却是空的；控制台安安静静，一条报错都没有。</span></div>
-        <div class="pit-row"><b>我的猜测</b><span>接口挂了，或者跨域。翻了 Network，六个请求全是 200，响应体也正常——于是彻底卡住。</span></div>
-        <div class="pit-row"><b>它指出</b><span><i>forEach</i> 不认 <i>async</i>：回调返回的 Promise 被直接丢弃，外层函数根本不会等它。<i>await</i> 写在了没人接收的地方。</span></div>
-        <div class="pit-row fix"><b>改法</b><span>要顺序就换 <i>for...of</i> 逐个等；互相独立的请求用 <i>Promise.all</i> 并行，快，而且只在全部完成后才继续。</span></div>
-      </div>
-
-      <p class="code-cap" style="margin-top:22px">BEFORE / AFTER</p>
-      <pre class="code"><code><span class="c">// ✗ 以为会按顺序等，其实谁也没等</span>
-urls.forEach(<span class="k">async</span> (u) =&gt; {
-  <span class="k">const</span> r = <span class="k">await</span> fetch(u);   <span class="c">// 返回的 Promise 没人接</span>
-  list.push(r);                <span class="c">// 顺序全乱，还不会报错</span>
-});
-console.log(list.length);      <span class="no">// 0</span>
-
-<span class="c">// ✓ 逐个等：for...of 是同步可控的</span>
-<span class="k">for</span> (<span class="k">const</span> u <span class="k">of</span> urls) {
-  list.push(<span class="k">await</span> fetch(u));
-}
-console.log(list.length);      <span class="ok">// urls.length</span>
-
-<span class="c">// ✓ 要快就并行，但记得一起等</span>
-<span class="k">const</span> list2 = <span class="k">await</span> Promise.all(urls.map(fetch));</code></pre>
-
-      <blockquote class="pull reveal" style="margin-top:24px">
-        <i>await</i> 并不会让函数"变慢"，它只对自己所在的那个 async 函数生效。
-        套进回调里，就等于把等待交给了一个没人管的函数——不报错，只是悄悄地什么也没做。
-        <span>—— 这一条我现在能不看笔记讲出来</span>
-      </blockquote>
-    </article>
-  </section>
-
-  <section class="sec">
-    <div class="sec-head reveal">
-      <span class="sec-num">04</span>
-      <h2>三种不该直接问的时候</h2>
-      <p>不是所有卡住都值得立刻求助，有些问法会直接把学习效果抵消掉</p>
+      <p class="sec-note">这三种场景，我给自己定了别的问法：把&ldquo;给我答案&rdquo;换成&ldquo;检查我的想法&rdquo;。</p>
     </div>
 
     <div class="asks">
@@ -202,52 +174,55 @@ console.log(list.length);      <span class="ok">// urls.length</span>
         <span class="ask-idx">CASE 01 · 第一次见</span>
         <h4>刚接触一个新概念</h4>
         <p>一上来就要完整实现，拿到的是一份自己念不顺的代码。先看二十分钟文档，再来对答案。</p>
-        <div class="ask-q bad"><em>× 别这样</em><s>帮我写一个完整的 XX 实现，能跑就行。</s></div>
-        <div class="ask-q good"><em>✓ 该这样</em>我理解 XX 是这么工作的：……。这个理解哪里偏了？漏了什么前提？</div>
+        <div class="ask-q bad"><em>× 别这样问</em><s>帮我写一个完整的 XX 实现，能跑就行。</s></div>
+        <div class="ask-q good"><em>✓ 要这样问</em>我理解 XX 是这么工作的：……。这个理解哪里偏了？漏了什么前提？</div>
       </article>
 
       <article class="ask reveal d1">
         <span class="ask-idx">CASE 02 · 报错</span>
         <h4>报错信息看不懂</h4>
         <p>栈顶三行往往已经说了答案。先自己读一遍、给出猜测，再让它验证——这样下次同类错误能自己认出来。</p>
-        <div class="ask-q bad"><em>× 别这样</em><s>（贴一大段报错）这怎么改？</s></div>
-        <div class="ask-q good"><em>✓ 该这样</em>我猜是 A 这里类型不对，因为报错指向第 3 行。帮我验证这个猜测，错了指出来。</div>
+        <div class="ask-q bad"><em>× 别这样问</em><s>（贴一大段报错）这怎么改？</s></div>
+        <div class="ask-q good"><em>✓ 要这样问</em>我猜是 A 这里类型不对，因为报错指向第 3 行。帮我验证这个猜测，错了指出来。</div>
       </article>
 
       <article class="ask reveal d2">
         <span class="ask-idx">CASE 03 · 作业</span>
         <h4>课程作业本身</h4>
         <p>整段代写既违反学术要求，也把练习机会一起送走了。让它检查我的解法、解释思路，是可以的。</p>
-        <div class="ask-q bad"><em>× 别这样</em><s>这是题目，直接给我能提交的完整代码。</s></div>
-        <div class="ask-q good"><em>✓ 该这样</em>这是我写的版本。边界情况漏了哪些？复杂度还能不能降一档？</div>
+        <div class="ask-q bad"><em>× 别这样问</em><s>这是题目，直接给我能提交的完整代码。</s></div>
+        <div class="ask-q good"><em>✓ 要这样问</em>这是我写的版本。边界情况漏了哪些？复杂度还能不能降一档？</div>
       </article>
     </div>
   </section>
 
   <section class="sec">
     <div class="sec-head reveal">
-      <span class="sec-num">05</span>
-      <h2>取得的效果</h2>
-      <p>效率上来了，但更重要的是"敢读"了</p>
+      <span class="sec-num">04</span>
+      <div class="sec-title">
+        <h2>协作之后，我多了什么</h2>
+        <p class="claim">效率上来了，<em>但更重要的是&ldquo;敢读&rdquo;了</em>。</p>
+      </div>
+      <p class="sec-note">同样是一份作业，交给 AI 代写和让它陪练，最后留在身上的东西完全不一样。</p>
     </div>
 
     <div class="outcomes">
       <article class="outcome reveal">
-        <span class="oc-idx">OUTCOME 01</span>
+        <span class="oc-idx">GAIN 01</span>
         <h4>复杂代码<br>现在敢读了</h4>
-        <p>以前看到几百行的项目就绕道走，现在能先顺着调用链摸一遍，再决定从哪下手。</p>
+        <p>以前看到几百行的项目就绕道走；现在先自己顺着调用链摸一遍，卡住的地方再让 Codex 拆开讲。</p>
         <span class="oc-mark">01</span>
       </article>
       <article class="outcome reveal d1">
-        <span class="oc-idx">OUTCOME 02</span>
+        <span class="oc-idx">GAIN 02</span>
         <h4>作业按时交，<br>返工变少</h4>
         <p>报错不用再耗一整晚，卡住的地方有人立刻接住。省下的时间用来想设计，而不是修 typo。</p>
         <span class="oc-mark">02</span>
       </article>
       <article class="outcome reveal d2">
-        <span class="oc-idx">OUTCOME 03</span>
-        <h4>学习效率<br>提高了一个量级</h4>
-        <p>从"抄一遍能跑"变成"能讲清为什么这么写"。同样的作业，学到的东西不一样。</p>
+        <span class="oc-idx">GAIN 03</span>
+        <h4>从&ldquo;能跑&rdquo;<br>变成&ldquo;能讲清&rdquo;</h4>
+        <p>以前抄一遍能跑就算完；现在合上对话，能把每段代码为什么这么写讲给别人听。同样的作业，学到的东西不一样。</p>
         <span class="oc-mark">03</span>
       </article>
     </div>
@@ -261,14 +236,14 @@ console.log(list.length);      <span class="ok">// urls.length</span>
   <a class="next-work reveal" href="showcase.html">
     <div>
       <div class="nw-label">BACK TO</div>
-      <div class="nw-name">返回使用情况 · 三条工作流</div>
+      <div class="nw-name">返回使用情况 · 三条协作流</div>
     </div>
     <div class="nw-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="17" height="17"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
   </a>
 
   <footer class="foot">
     <div>
-      <div class="f-mono">WORKLOG 03 · CODE</div>
+      <div class="f-mono">WORKLOG 03 · 与 AI 协作</div>
       <p style="margin:8px 0 0;color:var(--muted-d)">课程作业 / 调试 / 讲解</p>
     </div>
     <span class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--muted-d)">2026.12</span>

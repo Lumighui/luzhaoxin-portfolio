@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>网站开发 · PPT · PDF · 我和我的AI们</title>
-<meta name="description" content="Worklog 01：用 WorkBuddy、Codex、Kimi 完成网站开发、PPT 设计与 PDF 美化。">
+<title>网站开发 · 与 AI 协作 · 我和我的AI们</title>
+<meta name="description" content="Worklog 01：和 WorkBuddy、Codex、Kimi 协作完成网站开发、PPT 设计与 PDF 美化——我定方向、出素材、验收，AI 出方案与实现。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241a44'/%3E%3Cpath d='M16 30 L18 14 L30 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Cpath d='M48 30 L46 14 L34 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Ccircle cx='32' cy='38' r='15' fill='%231d1533'/%3E%3Ccircle cx='26' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3Ccircle cx='38' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3C/svg%3E">
 <script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('px-nav'))document.documentElement.classList.add('px-arrive');}catch(e){}</script>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/work.css">
 </head>
-<body class="work-page" style="--accent:#8b78ff;--accent-soft:rgba(139,120,255,.16)">
+<body class="work-page" style="--accent:#8b78ff;--accent-soft:rgba(139,120,255,.16);--accent-line:rgba(139,120,255,.34)">
 
 <div class="work-bg" aria-hidden="true"></div>
 
@@ -27,283 +27,178 @@
   <div class="work-top">
     <a class="back-link" href="showcase.html">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-      返回使用情况
+      返回三条协作流
     </a>
     <span class="work-crumb">01 / 03</span>
   </div>
 
   <header class="work-hero">
-    <div>
-      <div class="eyebrow reveal">WORKLOG 01 · BUILD</div>
-      <h1 class="reveal d1">从一句想法，<br>到能交出去的东西</h1>
+    <div class="hero-main">
+      <div class="eyebrow reveal">WORKLOG 01 · 与 AI 协作 / BUILD</div>
+      <h1 class="reveal d1">方向我来定，<br>活儿它来干，<br><em>对不对我说了算。</em></h1>
       <div class="hero-tags reveal d2">
-        <span>Website</span><span>Slides</span><span>PDF</span>
+        <span class="tag-me">我定方向</span>
+        <span class="tag-ai">AI 生成落地</span>
+        <span class="tag-me">我验收拍板</span>
       </div>
     </div>
-    <p class="lead reveal d2">
-      网站、PPT、PDF，三件看起来毫不相干的事，走的是同一套流程：我先想清楚，AI 把它做出来，我再挑毛病。
-      下面是我实际跑过的三条流水线，包括翻过车的地方。
-    </p>
-  </header>
 
-  <div class="timebar reveal">
-    <div class="tb-top">
-      <span class="tb-title">TIME SPENT · 时间到底花在哪</span>
-      <span class="tb-note">动手写代码的时间不到两成，剩下全在判断、验收和返工</span>
-    </div>
-    <div class="tb-track">
-      <div class="tb-seg" style="--w:25%;--bg:rgba(139,120,255,.36)"><b>25%</b><span>想清楚 · 大纲</span></div>
-      <div class="tb-seg" style="--w:15%;--bg:rgba(139,120,255,.2)"><b>15%</b><span>让 AI 生成</span></div>
-      <div class="tb-seg" style="--w:45%;--bg:rgba(139,120,255,.52)"><b>45%</b><span>验收与返工</span></div>
-      <div class="tb-seg" style="--w:15%;--bg:rgba(255,255,255,.09)"><b>15%</b><span>补素材 · 文案</span></div>
-    </div>
-    <div class="tb-legend">
-      <span style="--bg:rgba(139,120,255,.36)"><i></i>想清楚 · 大纲 25%</span>
-      <span style="--bg:rgba(139,120,255,.2)"><i></i>让 AI 生成 15%</span>
-      <span style="--bg:rgba(139,120,255,.52)"><i></i>验收与返工 45%</span>
-      <span style="--bg:rgba(255,255,255,.09)"><i></i>补素材 · 文案 15%</span>
-    </div>
-  </div>
+    <aside class="ratio-card reveal d2" aria-label="协作配比">
+      <div class="ratio-cap"><span>协作配比</span><span>WHO DOES THE WORK</span></div>
+      <div class="ratio-nums">
+        <div class="rn me"><b>85<small>%</small></b><span>我 · 想清楚 / 验收 / 返工</span></div>
+        <div class="rn ai"><b>15<small>%</small></b><span>AI · 生成</span></div>
+      </div>
+      <div class="ratio-bar" aria-hidden="true">
+        <i class="seg me" style="--w:85%"></i><i class="seg ai" style="--w:15%"></i>
+      </div>
+      <div class="ratio-legend">
+        <span><i class="dot"></i>我的时间 85%</span>
+        <span><i class="dot ai"></i>让 AI 生成 15%</span>
+      </div>
+      <p class="ratio-note"><b>动手生成只占一成半。</b>大纲、素材、逐屏验收和一轮轮返工，八成时间都在我这边。它做得快，但拿主意的人是我。</p>
+    </aside>
+  </header>
 
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">01</span>
-      <h2>三条流水线</h2>
-      <p>前期准备 → 开发 → 验收与修改，三段都跑完才算结束</p>
+      <div class="sec-title">
+        <h2>协作回路</h2>
+        <p class="claim">不是我派活、它交差，是 <em>我 → 它 → 我 → 它</em>，来回四手。</p>
+      </div>
+      <p class="sec-note">每一环都写清谁出手：实心是「我」，描边是「AI」。方向、验收归我，出稿、改稿归它。</p>
     </div>
 
-    <article class="flow-block reveal">
-      <div class="fb-head">
-        <div class="fb-badge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-        </div>
-        <h3>网站开发</h3>
-        <span class="fb-note">这个站点本身，就是这条流水线的产物</span>
-      </div>
-      <div class="flow">
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 01</span><span class="fs-badge">准备</span></div>
-          <h4>前期准备</h4>
-          <p>从各种网站收集参考，整理成自己的素材库；写出页面结构与文案大纲，先定"讲什么"，再谈"长什么样"。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 02</span><span class="fs-badge">开发</span></div>
-          <h4>开发</h4>
-          <p>WorkBuddy 出视觉方案并落地成页面，Codex 与 Kimi 补交互逻辑、查兼容性。我边看边记要改的地方。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 03</span><span class="fs-badge">验收</span></div>
-          <h4>验收与修改</h4>
-          <p>逐屏走查：文字有没有挡住主体、动效掉不掉帧、手机上会不会崩。改到能见人为止，不满意就重来。</p>
-        </div>
-      </div>
-    </article>
+    <ol class="loop reveal">
+      <li class="loop-step owner-me">
+        <div class="loop-top"><span class="loop-idx">STEP 01</span><span class="who me">我</span></div>
+        <h4>定题 · 拆题<small>DEFINE</small></h4>
+        <p>收集参考、定页面结构与大纲，先写死每页要讲的那句话，以及什么算做完。</p>
+        <div class="loop-out"><b>交出</b>参考素材 + 结构大纲</div>
+      </li>
+      <li class="loop-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+      <li class="loop-step owner-ai">
+        <div class="loop-top"><span class="loop-idx">STEP 02</span><span class="who ai">AI</span></div>
+        <h4>出稿 · 实现<small>BUILD</small></h4>
+        <p>WorkBuddy 把结构做成视觉与页面；Codex 与 Kimi 补交互逻辑、查兼容、挑边界。</p>
+        <div class="loop-out"><b>交回</b>能看、能点的第一版</div>
+      </li>
+      <li class="loop-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+      <li class="loop-step owner-me">
+        <div class="loop-top"><span class="loop-idx">STEP 03</span><span class="who me">我</span></div>
+        <h4>挑错 · 验收<small>REVIEW</small></h4>
+        <p>逐屏走查：字有没有挡主体、动效掉不掉帧、手机上会不会崩。不行就标出来打回。</p>
+        <div class="loop-out"><b>交出</b>一条条具体的修改单</div>
+      </li>
+      <li class="loop-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+      <li class="loop-step owner-both">
+        <div class="loop-top"><span class="loop-idx">STEP 04</span><span class="who both">一起</span></div>
+        <h4>返工 · 定稿<small>ITERATE</small></h4>
+        <p>它按修改单改，我再验；来回几轮，直到我敢把它发给别人看。</p>
+        <div class="loop-out"><b>交回</b>能交出去的成品</div>
+      </li>
+    </ol>
 
-    <article class="flow-block reveal">
-      <div class="fb-head">
-        <div class="fb-badge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/><path d="M7 8h6"/></svg>
-        </div>
-        <h3>PPT 设计</h3>
-        <span class="fb-note">重点不是好看，是每页只说一件事</span>
+    <div class="exchange-wrap reveal">
+      <div class="exchange-cap">
+        <h3>同一套回路，用在三件事上</h3>
+        <span>我给什么 · 它交什么 · 我卡什么</span>
       </div>
-      <div class="flow">
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 01</span><span class="fs-badge">准备</span></div>
-          <h4>前期准备</h4>
-          <p>定主题、列大纲，把每页要讲的那一句话先写下来；再去找参考版式，确定整体调性。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 02</span><span class="fs-badge">设计</span></div>
-          <h4>设计</h4>
-          <p>WorkBuddy 按大纲出视觉稿，统一配色与字号层级；我补素材、补数据，把空话换成实例。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 03</span><span class="fs-badge">验收</span></div>
-          <h4>验收与修改</h4>
-          <p>逐页检查信息密度与逻辑顺序，删掉所有"看起来很满但没信息"的装饰，再统一页脚与编号。</p>
-        </div>
-      </div>
-    </article>
-
-    <article class="flow-block reveal">
-      <div class="fb-head">
-        <div class="fb-badge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
-        </div>
-        <h3>PDF 美化</h3>
-        <span class="fb-note">为了打印，也为了别人愿意读下去</span>
-      </div>
-      <div class="flow">
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 01</span><span class="fs-badge">准备</span></div>
-          <h4>前期准备</h4>
-          <p>先明确这文档是给谁看的：打印、投屏还是存档。再整理原始排版的问题清单。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 02</span><span class="fs-badge">排版</span></div>
-          <h4>排版</h4>
-          <p>WorkBuddy 重排字体、行距、页边距与图表，统一编号与页眉；我把长段落压短，把重点提到前面。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 03</span><span class="fs-badge">验收</span></div>
-          <h4>验收与修改</h4>
-          <p>用打印预览确认断页、字号、留白，通读一遍改掉拗口的句子，再导出终稿。</p>
-        </div>
-      </div>
-    </article>
+      <table class="exchange">
+        <thead>
+          <tr><th>任务</th><th>我给它的</th><th>它交回的</th><th>我卡住的</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>网站开发<small>Website</small></td>
+            <td data-l="我给它的">参考素材、页面结构、文案大纲，以及每屏必须讲清的一句话。</td>
+            <td data-l="它交回的">WorkBuddy 出视觉方案并落成页面；Codex 与 Kimi 补交互逻辑、查兼容性。</td>
+            <td data-l="我卡住的">逐屏走查文字有没有挡住主体、动效掉不掉帧、手机上会不会崩。不对味就打回。</td>
+          </tr>
+          <tr>
+            <td>PPT 设计<small>Slides</small></td>
+            <td data-l="我给它的">主题、逐页要讲的那一句话，以及能撑住这句话的真实素材。</td>
+            <td data-l="它交回的">按大纲出视觉稿，统一配色与字号层级，把每页只讲一件事。</td>
+            <td data-l="我卡住的">逐页查信息密度与逻辑顺序，删掉所有&ldquo;看起来很满但没信息&rdquo;的装饰。</td>
+          </tr>
+          <tr>
+            <td>PDF 美化<small>PDF</small></td>
+            <td data-l="我给它的">用途（打印 / 投屏 / 存档）、原稿问题清单，以及哪些重点必须前置。</td>
+            <td data-l="它交回的">重排字体、行距、页边距与图表，统一编号与页眉，把长段落压短。</td>
+            <td data-l="我卡住的">用打印预览确认断页、字号、留白，通读一遍改掉拗口的句子，再导出终稿。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">02</span>
-      <h2>人员分工</h2>
-      <p>谁负责想，谁负责做，谁负责挑错——分清楚才不会乱</p>
+      <div class="sec-title">
+        <h2>分工与规矩</h2>
+        <p class="claim">我是拍板的人，它们是<em>把想法做出来的一队</em>。</p>
+      </div>
+      <p class="sec-note">谁负责想、谁负责做、谁负责挑错，分清楚才不会乱。分工之外，还有三条我不让步的规矩。</p>
     </div>
 
-    <div class="roles">
-      <article class="role reveal">
-        <div class="role-top">
-          <div class="role-ava"><img src="assets/img/me.webp" alt="我的头像"></div>
-          <div>
-            <div class="role-name">我自己</div>
-            <div class="role-title">OWNER / DIRECTOR</div>
-          </div>
+    <div class="split">
+      <article class="party me reveal">
+        <div class="party-head">
+          <span class="who me">我</span>
+          <h3>拍板的人</h3>
+          <span class="party-role">OWNER / DIRECTOR</span>
         </div>
-        <p>主负责人。定方向、出创意、找素材，最后拍板验收。AI 做得再快，不对味也得打回重做。</p>
-        <div class="role-chips"><span>创意</span><span>素材</span><span>验收</span></div>
+        <p>主负责人。定方向、出创意、找素材、写大纲，最后逐项验收拍板。AI 做得再快，不对味也得打回重做。</p>
+        <ul class="duties">
+          <li><b>定方向</b>做什么、给谁看、什么算做完</li>
+          <li><b>给素材</b>参考、数据、每页那句话</li>
+          <li><b>做验收</b>逐屏走查，写清哪儿不对</li>
+          <li><b>担责任</b>最后署我的名字，好坏都算我的</li>
+        </ul>
+        <p class="party-creed"><b>我的验收线</b>改到我自己愿意把它发给别人看为止。</p>
+        <div class="role-chips"><span>定方向</span><span>出素材</span><span>验收</span><span>拍板</span></div>
       </article>
 
-      <article class="role reveal d1">
-        <div class="role-top">
-          <div class="role-ava soft" style="background:rgba(62,207,142,.14)"><img src="assets/img/agent-workbuddy.webp" alt="WorkBuddy"></div>
-          <div>
-            <div class="role-name">WorkBuddy</div>
-            <div class="role-title">DESIGNER</div>
-          </div>
+      <article class="party reveal d1">
+        <div class="party-head">
+          <span class="who ai">AI</span>
+          <h3>干活的一队</h3>
+          <span class="party-role">DESIGNERS &amp; DEVELOPERS</span>
         </div>
-        <p>设计师。负责把脑子里的创意落地成能看的视觉稿、能点得动的页面，配色、排版、动效都交给它。</p>
-        <div class="role-chips"><span>视觉</span><span>排版</span><span>前端</span></div>
+        <p>三个各管一段，不抢我的活：WorkBuddy 负责把想法做成看得见的样子，Codex 和 Kimi 负责让代码稳住、把坑找出来。</p>
+        <div class="crew">
+          <div class="crew-row"><b>WorkBuddy<small>DESIGNER</small></b><span>配色、排版、动效，把脑子里的创意落成能看的视觉稿与能点的页面。</span></div>
+          <div class="crew-row"><b>Codex<small>DEVELOPER</small></b><span>实现交互逻辑、调试代码，把边界情况和兼容性补齐。</span></div>
+          <div class="crew-row"><b>Kimi<small>REVIEWER</small></b><span>复核边界、兼容性和那些我没想到的坑，做最后一道检查。</span></div>
+        </div>
+        <div class="role-chips"><span>视觉</span><span>排版</span><span>前端</span><span>调试</span><span>复核</span></div>
       </article>
+    </div>
 
-      <article class="role reveal d2">
-        <div class="role-top">
-          <div class="role-ava soft" style="background:rgba(91,124,250,.16)"><img src="assets/img/agent-codex.png" alt="Codex"></div>
-          <div>
-            <div class="role-name">Codex + Kimi</div>
-            <div class="role-title">DEVELOPER / REVIEWER</div>
-          </div>
-        </div>
-        <p>代码开发者与检查者。Codex 负责实现与调试，Kimi 复核边界情况、兼容性和那些我没想到的坑。</p>
-        <div class="role-chips"><span>实现</span><span>调试</span><span>复核</span></div>
-      </article>
+    <div class="pact reveal">
+      <div class="pact-side">
+        <span class="pact-kicker">OUR RULES · 01—03</span>
+        <h3>我们之间的三条规矩</h3>
+        <p>不是写在墙上的口号，是踩过坑之后留下来的合作方式。</p>
+      </div>
+      <ol>
+        <li><b>先想清楚再开口</b>大纲和每页那句话没写死，不让 AI 先动手。结构错了，做得越快返工越大。</li>
+        <li><b>每一版都过我这一关</b>文字挡没挡主体、动效掉不掉帧、手机崩不崩，逐项走查，不靠&ldquo;看起来差不多&rdquo;。</li>
+        <li><b>不对味就打回</b>AI 做得快不是留下它的理由。改到我自己愿意发给别人看为止。</li>
+      </ol>
     </div>
   </section>
 
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">03</span>
-      <h2>开发过程</h2>
-      <p>四步走完，东西才算真的做出来</p>
-    </div>
-
-    <div class="steps">
-      <div class="step reveal">
-        <div class="step-dot">01</div>
-        <h4>收集素材</h4>
-        <p>从各种网站扒参考，把配色、版式、交互拆开看，整理成自己的素材库，而不是直接抄一版。</p>
+      <div class="sec-title">
+        <h2>它翻车的地方，我接住</h2>
+        <p class="claim">AI 的四种典型翻车，<em>每一种都变成我定下的一条规矩</em>。</p>
       </div>
-      <div class="step reveal d1">
-        <div class="step-dot">02</div>
-        <h4>写大纲</h4>
-        <p>把每个页面要说的内容写成大纲。结构没想清楚就开始做视觉，后面一定返工。</p>
-      </div>
-      <div class="step reveal d2">
-        <div class="step-dot">03</div>
-        <h4>与 AI 讨论方案</h4>
-        <p>把大纲丢给 AI，来回几轮：哪儿不成立、哪儿没想全、哪儿技术上做不到，直到方案落地。</p>
-      </div>
-      <div class="step reveal d3">
-        <div class="step-dot">04</div>
-        <h4>开发与验收</h4>
-        <p>AI 生成，我逐项走查。改到能见人，再改到我自己愿意发给别人看。</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="sec-head reveal">
-      <span class="sec-num">04</span>
-      <h2>协作实况</h2>
-      <p>一次真实的来回：一个我自己看不出来的 bug</p>
-    </div>
-
-    <article class="flow-block reveal">
-      <div class="fb-head">
-        <div class="fb-badge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4L4 21l1.1-4.1A8.4 8.4 0 1 1 21 11.5z"/></svg>
-        </div>
-        <h3>移动端横向溢出</h3>
-        <span class="fb-note">桌面完全正常，手机上却能拖出一截白边</span>
-      </div>
-
-      <div class="dlg">
-        <div class="dlg-row">
-          <div class="dlg-ava">我</div>
-          <div class="dlg-bub">
-            <div class="dlg-meta">ME · 19:42</div>
-            手机（390 宽）上首页右边能横向拖出一截空白，桌面怎么缩都看不出来。我先怀疑是图片没约束宽度。
-          </div>
-        </div>
-
-        <div class="dlg-row ai">
-          <div class="dlg-ava">AI</div>
-          <div class="dlg-bub">
-            <div class="dlg-meta">WORKBUDDY · 19:43</div>
-            不是图片。装饰层用了 <i>width:140%</i> 定位，父级没有裁切，溢出的部分把文档撑宽了。
-            给父级加 <i>overflow-x:clip</i> 就行，比 <i>hidden</i> 安全——它不会额外生成滚动容器。
-          </div>
-        </div>
-
-        <div class="dlg-row">
-          <div class="dlg-ava">我</div>
-          <div class="dlg-bub">
-            <div class="dlg-meta">ME · 19:47</div>
-            加了之后确实不溢出了，但背景图的固定定位失效了，滚动时背景跟着跑。
-          </div>
-        </div>
-
-        <div class="dlg-row ai">
-          <div class="dlg-ava">AI</div>
-          <div class="dlg-bub">
-            <div class="dlg-meta">WORKBUDDY · 19:47</div>
-            对，<i>clip</i> 会连带裁掉 <i>position:fixed</i> 的后代。拆开处理：装饰层留在容器里被裁，
-            背景层挂到 <i>body</i> 上不参与裁切，两层分开就都满足了。
-          </div>
-        </div>
-
-        <div class="dlg-verdict">结果：横向溢出消失，背景仍然铺满 · 用时 6 分钟</div>
-      </div>
-    </article>
-
-    <blockquote class="pull reveal" style="margin-top:26px">
-      这一轮真正学到的是提问方式：先给复现条件（机型 + 宽度 + 现象），再要方案。
-      只说"手机上有点问题"，AI 只能陪着猜。
-      <span>—— 描述问题的精度，决定回答的精度</span>
-    </blockquote>
-  </section>
-
-  <section class="sec">
-    <div class="sec-head reveal">
-      <span class="sec-num">05</span>
-      <h2>翻过车的地方</h2>
-      <p>四个真实事故：症状、原因、最后怎么改的</p>
+      <p class="sec-note">四个真实事故：它怎么错的、我为什么没被糊弄、最后把什么写成了下次的规矩。</p>
     </div>
 
     <div class="pits">
@@ -314,9 +209,9 @@
         </div>
         <h4>AI 引用了一个根本不存在的组件路径</h4>
         <div class="pit-rows">
-          <div class="pit-row"><b>症状</b><span>页面整片空白，控制台一条 <i>Cannot find module</i>，看不出是哪儿引的。</span></div>
-          <div class="pit-row"><b>原因</b><span>模型按记忆编了一个"应该存在"的路径，而不是先看我真实的目录结构。</span></div>
-          <div class="pit-row fix"><b>改法</b><span>每次开工先把文件树贴给它，并明写"只准引用列表里已有的文件"；改完必跑一次构建，不靠肉眼。</span></div>
+          <div class="pit-row"><b>现场</b><span>页面整片空白，控制台一条 <i>Cannot find module</i>，看不出是哪儿引的。</span></div>
+          <div class="pit-row"><b>它为什么错</b><span>按记忆编了一个&ldquo;应该存在&rdquo;的路径，而不是先看我真实的目录结构。</span></div>
+          <div class="pit-row fix"><b>我的规矩</b><span>每次开工先把文件树贴给它，并明写&ldquo;只准引用列表里已有的文件&rdquo;；改完必跑一次构建，不靠肉眼。</span></div>
         </div>
       </article>
 
@@ -327,9 +222,9 @@
         </div>
         <h4>动效很好看，手机上直接卡成幻灯片</h4>
         <div class="pit-rows">
-          <div class="pit-row"><b>症状</b><span>桌面顺滑，中端手机上滚动一卡一卡，动画还会跳帧。</span></div>
-          <div class="pit-row"><b>原因</b><span>同时跑了四个 <i>requestAnimationFrame</i>，还叠了大面积 <i>blur</i> 滤镜——每个都在抢主线程和合成层。</span></div>
-          <div class="pit-row fix"><b>改法</b><span>合成一个主循环统一分发；动画只动 <i>transform / opacity</i>；移动端按条件关掉模糊与背景纹理。</span></div>
+          <div class="pit-row"><b>现场</b><span>桌面顺滑，中端手机上滚动一卡一卡，动画还会跳帧。</span></div>
+          <div class="pit-row"><b>它为什么错</b><span>同时跑了四个 <i>requestAnimationFrame</i>，还叠了大面积 <i>blur</i> 滤镜——每个都在抢主线程和合成层。</span></div>
+          <div class="pit-row fix"><b>我的规矩</b><span>合成一个主循环统一分发；动画只动 <i>transform / opacity</i>；移动端按条件关掉模糊与背景纹理。</span></div>
         </div>
       </article>
 
@@ -340,9 +235,9 @@
         </div>
         <h4>改了 A 页，B 页跟着塌了</h4>
         <div class="pit-rows">
-          <div class="pit-row"><b>症状</b><span>调好一个卡片样式，另一个页面的列表突然错位。</span></div>
-          <div class="pit-row"><b>原因</b><span>两页共用了同一个类名，后写的那条把它覆盖了。谁都没错，只是没说清归谁。</span></div>
-          <div class="pit-row fix"><b>改法</b><span>类名带上页面前缀，公共部分单独抽成基础层；每改一次都跑一遍全站巡检，而不是只看当前页。</span></div>
+          <div class="pit-row"><b>现场</b><span>调好一个卡片样式，另一个页面的列表突然错位。</span></div>
+          <div class="pit-row"><b>它为什么错</b><span>两页共用了同一个类名，后写的那条把它覆盖了。谁都没错，只是没说清归谁。</span></div>
+          <div class="pit-row fix"><b>我的规矩</b><span>类名带上页面前缀，公共部分单独抽成基础层；每改一次都跑一遍全站巡检，不只盯着当前页。</span></div>
         </div>
       </article>
 
@@ -353,9 +248,9 @@
         </div>
         <h4>PPT 每页都很满，但讲的时候说不出重点</h4>
         <div class="pit-rows">
-          <div class="pit-row"><b>症状</b><span>排版挺漂亮，一页十几个要点，台下的人记不住任何一个。</span></div>
-          <div class="pit-row"><b>原因</b><span>我让它"把内容再丰富一点"。模型很听话地补了一堆正确的废话。</span></div>
-          <div class="pit-row fix"><b>改法</b><span>先写死每页那一句话，再让 AI 补支撑它的证据；撑不起这句话的素材，一律删掉。</span></div>
+          <div class="pit-row"><b>现场</b><span>排版挺漂亮，一页十几个要点，台下的人记不住任何一个。</span></div>
+          <div class="pit-row"><b>它为什么错</b><span>我让它&ldquo;把内容再丰富一点&rdquo;，它很听话地补了一堆正确的废话。</span></div>
+          <div class="pit-row fix"><b>我的规矩</b><span>先写死每页那一句话，再让 AI 补支撑它的证据；撑不起这句话的素材，一律删掉。</span></div>
         </div>
       </article>
     </div>
@@ -363,28 +258,31 @@
 
   <section class="sec">
     <div class="sec-head reveal">
-      <span class="sec-num">06</span>
-      <h2>取得的效果</h2>
-      <p>不吹，都是能拿出来给人看的东西</p>
+      <span class="sec-num">04</span>
+      <div class="sec-title">
+        <h2>协作之后，我多了什么</h2>
+        <p class="claim">不是&ldquo;AI 帮我做了东西&rdquo;，是<em>我能做的东西变多了</em>。</p>
+      </div>
+      <p class="sec-note">不吹，都是能拿出来给人看的结果——而且每一条都说得清我出了什么力。</p>
     </div>
 
     <div class="outcomes">
       <article class="outcome reveal">
-        <span class="oc-idx">OUTCOME 01</span>
+        <span class="oc-idx">GAIN 01</span>
         <h4>从零到一，<br>搭出了自己的个人网站</h4>
-        <p>没有用模板站，从结构、视觉到动效都是自己定的，现在它就在你眼前运行。</p>
+        <p>没有用模板站。结构、文案和一条条修改单都是我出的，AI 负责把它变成页面；现在它就在你眼前运行。</p>
         <span class="oc-mark">01</span>
       </article>
       <article class="outcome reveal d1">
-        <span class="oc-idx">OUTCOME 02</span>
+        <span class="oc-idx">GAIN 02</span>
         <h4>PPT 的质感，<br>明显上了一个台阶</h4>
-        <p>从"能交差"变成"敢投屏"。信息层级清楚了，配色统一了，讲的时候也不再靠嘴补画面。</p>
+        <p>从&ldquo;能交差&rdquo;到&ldquo;敢投屏&rdquo;。我逼着它一页只讲一件事，信息层级清楚了，配色统一了，讲的时候也不用靠嘴补画面。</p>
         <span class="oc-mark">02</span>
       </article>
       <article class="outcome reveal d2">
-        <span class="oc-idx">OUTCOME 03</span>
-        <h4>创意落到了实地</h4>
-        <p>想过的点子以前只能停在草稿里，现在能在一两天内变成能点、能看、能给别人看的东西。</p>
+        <span class="oc-idx">GAIN 03</span>
+        <h4>想过的点子，<br>一两天就能落地</h4>
+        <p>以前只能停在草稿里。现在我的判断加上它的产能，能把一个念头在一两天内做成能点、能看、能发给别人看的东西。</p>
         <span class="oc-mark">03</span>
       </article>
     </div>
@@ -398,14 +296,14 @@
   <a class="next-work reveal" href="work-reading.html">
     <div>
       <div class="nw-label">NEXT WORKLOG</div>
-      <div class="nw-name">文献伴读 · 我指方向，它讲明白</div>
+      <div class="nw-name">文献伴读 · 我指方向，它把论文讲明白</div>
     </div>
     <div class="nw-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="17" height="17"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
   </a>
 
   <footer class="foot">
     <div>
-      <div class="f-mono">WORKLOG 01 · BUILD</div>
+      <div class="f-mono">WORKLOG 01 · 与 AI 协作</div>
       <p style="margin:8px 0 0;color:var(--muted-d)">网站开发 / PPT 设计 / PDF 美化</p>
     </div>
     <span class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--muted-d)">2026.12</span>

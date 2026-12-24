@@ -277,6 +277,47 @@
   background: rgba(21, 15, 40, .05);
   border: 1px solid rgba(21, 15, 40, .07);
 }
+
+/* 卡片内的协作分工条：我 = 实心主题色，AI = 中性灰 */
+.rc-rolebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 13px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(21, 15, 40, .045);
+  border: 1px solid rgba(21, 15, 40, .07);
+}
+.rc-rolebar span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: rgba(21, 15, 40, .64);
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.rc-rolebar b {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 17px;
+  padding: 0 6px;
+  border-radius: 99px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  background: var(--c);
+  color: #fff;
+}
+.rc-rolebar span:last-child b {
+  background: rgba(21, 15, 40, .13);
+  color: rgba(21, 15, 40, .66);
+}
 .rc-go {
   position: relative;
   display: flex;

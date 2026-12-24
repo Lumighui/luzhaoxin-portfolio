@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>文献伴读 · 我和我的AI们</title>
-<meta name="description" content="Worklog 02：用 DiffMind 检索文献、精读论文、整理笔记。">
+<title>文献伴读 · 与 AI 协作 · 我和我的AI们</title>
+<meta name="description" content="Worklog 02：我指方向，DiffMind 找文献、理结构、把论文讲明白；我负责追问、核验与成稿。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241a44'/%3E%3Cpath d='M16 30 L18 14 L30 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Cpath d='M48 30 L46 14 L34 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Ccircle cx='32' cy='38' r='15' fill='%231d1533'/%3E%3Ccircle cx='26' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3Ccircle cx='38' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3C/svg%3E">
 <script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('px-nav'))document.documentElement.classList.add('px-arrive');}catch(e){}</script>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/work.css">
 </head>
-<body class="work-page" style="--accent:#3fcfae;--accent-soft:rgba(63,207,174,.14)">
+<body class="work-page" style="--accent:#3fcfae;--accent-soft:rgba(63,207,174,.14);--accent-line:rgba(63,207,174,.34)">
 
 <div class="work-bg" aria-hidden="true"></div>
 
@@ -27,163 +27,185 @@
   <div class="work-top">
     <a class="back-link" href="showcase.html">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-      返回使用情况
+      返回三条协作流
     </a>
     <span class="work-crumb">02 / 03</span>
   </div>
 
   <header class="work-hero">
-    <div>
-      <div class="eyebrow reveal">WORKLOG 02 · READ</div>
-      <h1 class="reveal d1">我指方向，<br>它把论文讲明白</h1>
+    <div class="hero-main">
+      <div class="eyebrow reveal">WORKLOG 02 · 与 AI 协作 / READ</div>
+      <h1 class="reveal d1">我指方向，<br>它把论文<br><em>讲明白。</em></h1>
       <div class="hero-tags reveal d2">
-        <span>Retrieval</span><span>Deep Read</span><span>Notes</span>
+        <span class="tag-me">我定问题</span>
+        <span class="tag-ai">AI 检索讲解</span>
+        <span class="tag-me">我核验成稿</span>
       </div>
     </div>
-    <p class="lead reveal d2">
-      读文献最耗人的从来不是读，是找和理。我把"找"整段交出去，把"想明白"这部分留给自己。
-      DiffMind 在里面扮演两个角色：检索的助手，和随时可以打断的老师。
-    </p>
-  </header>
 
-  <div class="timebar reveal">
-    <div class="tb-top">
-      <span class="tb-title">TIME SPENT · 一篇论文的时间账</span>
-      <span class="tb-note">检索其实是快的，真正吃时间的是把方法读成自己能复述的话</span>
-    </div>
-    <div class="tb-track">
-      <div class="tb-seg" style="--w:15%;--bg:rgba(63,207,174,.3)"><b>15%</b><span>定问题</span></div>
-      <div class="tb-seg" style="--w:25%;--bg:rgba(63,207,174,.18)"><b>25%</b><span>检索筛选</span></div>
-      <div class="tb-seg" style="--w:40%;--bg:rgba(63,207,174,.46)"><b>40%</b><span>精读</span></div>
-      <div class="tb-seg" style="--w:20%;--bg:rgba(255,255,255,.09)"><b>20%</b><span>写笔记</span></div>
-    </div>
-    <div class="tb-legend">
-      <span style="--bg:rgba(63,207,174,.3)"><i></i>定问题 15%</span>
-      <span style="--bg:rgba(63,207,174,.18)"><i></i>检索筛选 25%</span>
-      <span style="--bg:rgba(63,207,174,.46)"><i></i>精读 40%</span>
-      <span style="--bg:rgba(255,255,255,.09)"><i></i>写笔记 20%</span>
-    </div>
-  </div>
+    <aside class="ratio-card reveal d2" aria-label="协作配比">
+      <div class="ratio-cap"><span>协作配比</span><span>WHO DOES THE WORK</span></div>
+      <div class="ratio-nums three">
+        <div class="rn me"><b>35<small>%</small></b><span>我 · 定题 / 核验 / 成稿</span></div>
+        <div class="rn both"><b>40<small>%</small></b><span>一起 · 精读追问</span></div>
+        <div class="rn ai"><b>25<small>%</small></b><span>AI · 检索整理</span></div>
+      </div>
+      <div class="ratio-bar" aria-hidden="true">
+        <i class="seg me" style="--w:35%"></i><i class="seg both" style="--w:40%"></i><i class="seg ai" style="--w:25%"></i>
+      </div>
+      <div class="ratio-legend">
+        <span><i class="dot"></i>我自己 35%</span>
+        <span><i class="dot both"></i>一起精读 40%</span>
+        <span><i class="dot ai"></i>AI 检索 25%</span>
+      </div>
+      <p class="ratio-note"><b>最花时间的是中间那 40% 的一起精读。</b>它找、它讲，我随时打断、追问；直到能用自己的话复述，才算读完。</p>
+    </aside>
+  </header>
 
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">01</span>
-      <h2>伴读流程</h2>
-      <p>从一句研究问题，到一页能用的笔记</p>
+      <div class="sec-title">
+        <h2>协作回路</h2>
+        <p class="claim">我指方向，它找和讲，<em>最后必须我能讲出来</em>。</p>
+      </div>
+      <p class="sec-note">四步里它出手两次，我出手三次：方向、判断、成稿都捏在我手里，找和讲交给 DiffMind。</p>
     </div>
 
-    <article class="flow-block reveal">
-      <div class="fb-head">
-        <div class="fb-badge">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M9 8h6M9 12h4"/></svg>
-        </div>
-        <h3>文献伴读</h3>
-        <span class="fb-note">找、读、讲、记，四步走完才算读完</span>
-      </div>
-      <div class="flow four">
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 01</span><span class="fs-badge">定方向</span></div>
-          <h4>我给方向</h4>
-          <p>把研究问题说清楚：领域、时间范围、关键词，以及我到底要综述、方法还是结论。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 02</span><span class="fs-badge">检索</span></div>
-          <h4>DiffMind 检索整理</h4>
-          <p>跨库找文献，去重、分层，按相关度排成清单，并标出每篇的贡献与局限。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 03</span><span class="fs-badge">精读</span></div>
-          <h4>一起精读</h4>
-          <p>逐段拆：研究问题、方法、数据、结论、局限。看不懂的地方换成更直白的说法，还会反问确认。</p>
-        </div>
-        <div class="farrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h13M13 6l6 6-6 6"/></svg></div>
-        <div class="fstep">
-          <div class="fs-top"><span class="fs-num">STEP 04</span><span class="fs-badge">成稿</span></div>
-          <h4>我写笔记</h4>
-          <p>用我自己的话复述一遍。写不出来就是没读懂，回去再问，问到能讲给别人听为止。</p>
-        </div>
-      </div>
-    </article>
+    <ol class="loop reveal">
+      <li class="loop-step owner-me">
+        <div class="loop-top"><span class="loop-idx">STEP 01</span><span class="who me">我</span></div>
+        <h4>定方向<small>ASK</small></h4>
+        <p>把研究问题说清楚：领域、时间范围、关键词，以及我到底要综述、方法还是结论。</p>
+        <div class="loop-out"><b>交出</b>清楚的问题 + 范围</div>
+      </li>
+      <li class="loop-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+      <li class="loop-step owner-ai">
+        <div class="loop-top"><span class="loop-idx">STEP 02</span><span class="who ai">AI</span></div>
+        <h4>检索 · 整理<small>RETRIEVE</small></h4>
+        <p>DiffMind 跨库找文献，去重、分层，按相关度排成清单，并标出每篇的贡献与局限。</p>
+        <div class="loop-out"><b>交回</b>一份带优先级的清单</div>
+      </li>
+      <li class="loop-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+      <li class="loop-step owner-both">
+        <div class="loop-top"><span class="loop-idx">STEP 03</span><span class="who both">一起</span></div>
+        <h4>精读 · 追问<small>READ</small></h4>
+        <p>逐段拆：研究问题、方法、数据、结论、局限。它换成更直白的说法，我随时打断、反问、要反例。</p>
+        <div class="loop-out"><b>交回</b>我能复述的理解</div>
+      </li>
+      <li class="loop-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg></li>
+      <li class="loop-step owner-me">
+        <div class="loop-top"><span class="loop-idx">STEP 04</span><span class="who me">我</span></div>
+        <h4>核验 · 成稿<small>WRITE</small></h4>
+        <p>外面的事实回原文核对，确认没被夸大；再用我自己的话，把这篇缩成一页笔记。</p>
+        <div class="loop-out"><b>交出</b>一页能拿去用的笔记</div>
+      </li>
+    </ol>
   </section>
 
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">02</span>
-      <h2>角色分工</h2>
-      <p>它负责找和讲，我负责判断值不值得读</p>
+      <div class="sec-title">
+        <h2>分工与规矩</h2>
+        <p class="claim">它负责找和讲，<em>我负责判断值不值得读</em>。</p>
+      </div>
+      <p class="sec-note">提问者与讲解者不是上下级，但必须有一条清楚的界线：哪些能交给它，哪些只能我自己来。</p>
     </div>
 
-    <div class="roles two">
-      <article class="role reveal">
-        <div class="role-top">
-          <div class="role-ava"><img src="assets/img/me.webp" alt="我的头像"></div>
-          <div>
-            <div class="role-name">我自己</div>
-            <div class="role-title">ASKER / JUDGE</div>
-          </div>
+    <div class="split">
+      <article class="party me reveal">
+        <div class="party-head">
+          <span class="who me">我</span>
+          <h3>提问者与判断者</h3>
+          <span class="party-role">ASKER / JUDGE</span>
         </div>
-        <p>提问者与判断者。定方向、判断哪篇值得读、哪个结论站得住。AI 能把论文讲清楚，但"这研究靠不靠谱"得由我判断。</p>
-        <div class="role-chips"><span>定题</span><span>判断</span><span>提问</span></div>
+        <p>定方向、判断哪篇值得读、哪个结论站得住。AI 能把论文讲清楚，但&ldquo;这研究靠不靠谱&rdquo;得由我判断。</p>
+        <ul class="duties">
+          <li><b>定题</b>说清要解决的问题和范围</li>
+          <li><b>追问</b>听不懂就打断，换说法再讲</li>
+          <li><b>核验</b>回原文查引文、数字、措辞</li>
+          <li><b>成稿</b>关掉对话，用自己的话写出笔记</li>
+        </ul>
+        <p class="party-creed"><b>我的底线</b>复述不出来的，不算读完。</p>
+        <div class="role-chips"><span>定题</span><span>判断</span><span>提问</span><span>核验</span><span>成稿</span></div>
       </article>
 
-      <article class="role reveal d1">
-        <div class="role-top">
-          <div class="role-ava soft" style="background:rgba(37,201,168,.12)"><img src="assets/img/agent-diffmind.png" alt="DiffMind"></div>
-          <div>
-            <div class="role-name">DiffMind</div>
-            <div class="role-title">RETRIEVER / TUTOR</div>
-          </div>
+      <article class="party reveal d1">
+        <div class="party-head">
+          <span class="who ai">AI</span>
+          <h3>检索者与讲解者</h3>
+          <span class="party-role">RETRIEVER / TUTOR</span>
         </div>
-        <p>检索者与讲解者。找文献、理结构、拆段落，随时可以打断、随时可以让它换个说法再讲一遍——这是它比真人老师好用的地方。</p>
-        <div class="role-chips"><span>找文献</span><span>拆结构</span><span>讲解</span></div>
+        <p>DiffMind 找文献、理结构、拆段落，随时可以打断、随时可以让它换个说法再讲一遍——这是它比真人老师好用的地方。</p>
+        <div class="crew">
+          <div class="crew-row"><b>检索<small>RETRIEVE</small></b><span>跨库找文献、去重分层，按相关度排序，并标出每篇的贡献与局限。</span></div>
+          <div class="crew-row"><b>拆解<small>DECOMPOSE</small></b><span>按六格拆开每篇：问题、数据、方法、结论、局限、可复现性。</span></div>
+          <div class="crew-row"><b>讲解<small>EXPLAIN</small></b><span>把术语换成直白说法，随时重讲、补例子、举反例，直到我能接上话。</span></div>
+        </div>
+        <div class="role-chips"><span>找文献</span><span>拆结构</span><span>讲解</span><span>举反例</span></div>
       </article>
+    </div>
+
+    <div class="pact reveal">
+      <div class="pact-side">
+        <span class="pact-kicker">OUR RULES · 01—03</span>
+        <h3>我们之间的三条规矩</h3>
+        <p>读文献这件事，最怕的是它讲得顺、我就信了。</p>
+      </div>
+      <ol>
+        <li><b>先把问题说清楚</b>领域、时间、关键词、要什么，一次讲明。方向含糊，等于让它替我猜。</li>
+        <li><b>复述不出就是没懂</b>它讲完，我用自己的话讲一遍；讲不出就回去再问，问到能讲给别人听。</li>
+        <li><b>外面的事实一律核验</b>引文、数字、结论强度回原文查；只有&ldquo;怎么理解&rdquo;可以放心交给它。</li>
+      </ol>
     </div>
   </section>
 
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">03</span>
-      <h2>一篇论文的拆解模板</h2>
-      <p>每篇都按这六格填，填不满就是没读懂</p>
+      <div class="sec-title">
+        <h2>我给它的六格验收单</h2>
+        <p class="claim">每篇都按这六格讲，<em>填不满就是没读懂</em>。</p>
+      </div>
+      <p class="sec-note">这不是抄来的读书模板，是我验收 DiffMind 有没有讲透的清单：左边是我要求它讲清的，右边是我验它有没有糊弄的线。</p>
     </div>
 
     <div class="tpl reveal">
       <div class="tpl-row head">
         <span>栏目</span>
-        <span>要写什么</span>
-        <span>判断标准</span>
+        <span>我要求它讲清</span>
+        <span>我的验收线</span>
       </div>
       <div class="tpl-row">
         <b>研究问题</b>
-        <span data-l="要写什么">一句话：作者想解决什么，之前的做法卡在哪一步。</span>
-        <span class="tpl-std" data-l="判断标准">能用不带术语的话讲给外行听</span>
+        <span data-l="我要求它讲清">一句话：作者想解决什么，之前的做法卡在哪一步。</span>
+        <span class="tpl-std" data-l="我的验收线">能用不带术语的话讲给外行听</span>
       </div>
       <div class="tpl-row">
         <b>数据与样本</b>
-        <span data-l="要写什么">数据来源、样本量、时间跨度，纳入了谁、又排除了谁。</span>
-        <span class="tpl-std" data-l="判断标准">说得清这个结论能推广到谁身上</span>
+        <span data-l="我要求它讲清">数据来源、样本量、时间跨度，纳入了谁、又排除了谁。</span>
+        <span class="tpl-std" data-l="我的验收线">说得清这个结论能推广到谁身上</span>
       </div>
       <div class="tpl-row">
         <b>方法</b>
-        <span data-l="要写什么">核心做法与关键假设，不用复述公式推导。</span>
-        <span class="tpl-std" data-l="判断标准">能讲出"为什么非这么做不可"</span>
+        <span data-l="我要求它讲清">核心做法与关键假设，不用复述公式推导。</span>
+        <span class="tpl-std" data-l="我的验收线">能讲出&ldquo;为什么非这么做不可&rdquo;</span>
       </div>
       <div class="tpl-row">
         <b>主要结论</b>
-        <span data-l="要写什么">作者自己认定成立的那几条，带上效应量和置信区间。</span>
-        <span class="tpl-std" data-l="判断标准">不超过三条，每条都能对应回图表</span>
+        <span data-l="我要求它讲清">作者自己认定成立的那几条，带上效应量和置信区间。</span>
+        <span class="tpl-std" data-l="我的验收线">不超过三条，每条都能对应回图表</span>
       </div>
       <div class="tpl-row">
         <b>局限</b>
-        <span data-l="要写什么">作者承认的局限，加上我自己看出来的那些。</span>
-        <span class="tpl-std" data-l="判断标准">至少找出一个作者没提的</span>
+        <span data-l="我要求它讲清">作者承认的局限，加上它陪我一起看出来的那些。</span>
+        <span class="tpl-std" data-l="我的验收线">至少找出一个作者没提的</span>
       </div>
       <div class="tpl-row">
         <b>可复现性</b>
-        <span data-l="要写什么">代码和数据有没有公开，关键参数、随机种子给没给。</span>
-        <span class="tpl-std" data-l="判断标准">给我同样的数据，我能不能跑出同样的图</span>
+        <span data-l="我要求它讲清">代码和数据有没有公开，关键参数、随机种子给没给。</span>
+        <span class="tpl-std" data-l="我的验收线">给我同样的数据，我能不能跑出同样的图</span>
       </div>
     </div>
   </section>
@@ -191,8 +213,11 @@
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">04</span>
-      <h2>读不懂时的三种问法</h2>
-      <p>同一个困惑，换一种问法，答案的质量差一个量级</p>
+      <div class="sec-title">
+        <h2>读不懂时，我怎么问</h2>
+        <p class="claim">同一个困惑，换一种问法，<em>答案的质量差一个量级</em>。</p>
+      </div>
+      <p class="sec-note">三种我反复用的问法：换说法、追前提、要反例。会提问，它才像个老师。</p>
     </div>
 
     <div class="asks">
@@ -200,24 +225,24 @@
         <span class="ask-idx">ASK 01 · 换说法</span>
         <h4>把术语翻译成人话</h4>
         <p>卡住往往不是逻辑难，是名词不认识。要求它保留原词、但补一句解释，下次见到就不会再卡。</p>
-        <div class="ask-q bad"><em>× 没用</em><s>这段我没看懂，你解释一下。</s></div>
-        <div class="ask-q good"><em>✓ 有用</em>把这段用大一学生能懂的话重讲一遍，专业名词保留原文，后面用括号补一句它到底指什么。</div>
+        <div class="ask-q bad"><em>× 这样问没用</em><s>这段我没看懂，你解释一下。</s></div>
+        <div class="ask-q good"><em>✓ 这样问才有用</em>把这段用大一学生能懂的话重讲一遍，专业名词保留原文，后面用括号补一句它到底指什么。</div>
       </article>
 
       <article class="ask reveal d1">
         <span class="ask-idx">ASK 02 · 追问前提</span>
         <h4>逼出结论的边界</h4>
-        <p>论文的结论几乎都挂在假设上。问它"哪个假设最容易破"，比问"这个结论对不对"有用得多。</p>
-        <div class="ask-q bad"><em>× 没用</em><s>这个结论是对的吗？靠谱吗？</s></div>
-        <div class="ask-q good"><em>✓ 有用</em>这个结论依赖哪几个假设？在真实数据里，哪一个最先会被破坏？破坏了结论会怎么偏？</div>
+        <p>论文的结论几乎都挂在假设上。问它&ldquo;哪个假设最容易破&rdquo;，比问&ldquo;这个结论对不对&rdquo;有用得多。</p>
+        <div class="ask-q bad"><em>× 这样问没用</em><s>这个结论是对的吗？靠谱吗？</s></div>
+        <div class="ask-q good"><em>✓ 这样问才有用</em>这个结论依赖哪几个假设？在真实数据里，哪一个最先会被破坏？破坏了结论会怎么偏？</div>
       </article>
 
       <article class="ask reveal d2">
         <span class="ask-idx">ASK 03 · 要反例</span>
         <h4>让方法暴露短板</h4>
         <p>能举出反例，说明真的理解了适用边界；举不出来，多半只是在复述原文。</p>
-        <div class="ask-q bad"><em>× 没用</em><s>再详细一点，多说一些。</s></div>
-        <div class="ask-q good"><em>✓ 有用</em>举一个这个方法会失效的具体场景，说明失效时输出会呈现什么样子。</div>
+        <div class="ask-q bad"><em>× 这样问没用</em><s>再详细一点，多说一些。</s></div>
+        <div class="ask-q good"><em>✓ 这样问才有用</em>举一个这个方法会失效的具体场景，说明失效时输出会呈现什么样子。</div>
       </article>
     </div>
   </section>
@@ -225,8 +250,11 @@
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">05</span>
-      <h2>它会编，所以我加了核验</h2>
-      <p>这是整套流程里唯一不能省的一步</p>
+      <div class="sec-title">
+        <h2>它敢编，我设了核验</h2>
+        <p class="claim">它能一口气读完一百篇，<em>也能一口气编出十篇不存在的</em>。</p>
+      </div>
+      <p class="sec-note">这是整套协作流程里唯一不能省的一步：凡是&ldquo;外面的事实&rdquo;，必须回原始文献过一遍。</p>
     </div>
 
     <div class="checks">
@@ -234,21 +262,21 @@
         <div class="check-ico">01</div>
         <div>
           <h5>引文是否真实存在</h5>
-          <p>让它给出 DOI、作者、年份，然后我自己去数据库点一遍。编造一篇"看起来很合理"的文献，是这类工具最常见也最危险的错。</p>
+          <p>让它给出 DOI、作者、年份，然后我自己去数据库点一遍。编造一篇&ldquo;看起来很合理&rdquo;的文献，是这类工具最常见也最危险的错。</p>
         </div>
       </article>
       <article class="check reveal d1">
         <div class="check-ico">02</div>
         <div>
           <h5>数字是否来自原文</h5>
-          <p>每个要写进笔记的数字，都要求它标出出现在第几节、哪张图表。对不上就重查，不靠"看起来差不多"。</p>
+          <p>每个要写进笔记的数字，都要求它标出出现在第几节、哪张图表。对不上就重查，不靠&ldquo;看起来差不多&rdquo;。</p>
         </div>
       </article>
       <article class="check reveal d2">
         <div class="check-ico">03</div>
         <div>
           <h5>结论强度有没有被夸大</h5>
-          <p>原文写 <i>associated with</i>，复述时别变成"导致"。相关性被读成因果，是最容易带进综述的隐性错误。</p>
+          <p>原文写 <i>associated with</i>，复述时别变成&ldquo;导致&rdquo;。相关性被读成因果，是最容易带进综述的隐性错误。</p>
         </div>
       </article>
       <article class="check reveal d3">
@@ -260,9 +288,9 @@
       </article>
     </div>
 
-    <blockquote class="pull reveal" style="margin-top:34px">
+    <blockquote class="pull reveal">
       它能一口气读完一百篇，也能一口气编出十篇不存在的。所以流程里必须留一道人工闸门：
-      凡是"外面的事实"，一律回原始文献核对；只有"怎么理解"，可以放心交给它。
+      凡是&ldquo;外面的事实&rdquo;，一律回原始文献核对；只有&ldquo;怎么理解&rdquo;，可以放心交给它。
       <span>—— 分工的边界就在这里</span>
     </blockquote>
   </section>
@@ -270,48 +298,51 @@
   <section class="sec">
     <div class="sec-head reveal">
       <span class="sec-num">06</span>
-      <h2>取得的效果</h2>
-      <p>省下来的时间，都花在"想明白"上了</p>
+      <div class="sec-title">
+        <h2>协作之后，我多了什么</h2>
+        <p class="claim">省下来的时间，<em>都花在&ldquo;想明白&rdquo;上了</em>。</p>
+      </div>
+      <p class="sec-note">找和读的体力活交给它之后，我真正赚到的是三样东西。</p>
     </div>
 
     <div class="outcomes">
       <article class="outcome reveal">
-        <span class="oc-idx">OUTCOME 01</span>
-        <h4>找文献的时间<br>从几小时压到几十分钟</h4>
-        <p>以前翻三个数据库、开二十个标签页；现在给一段描述，拿回一份带优先级和摘要的清单。</p>
+        <span class="oc-idx">GAIN 01</span>
+        <h4>找文献：<br>从几小时压到几十分钟</h4>
+        <p>翻库、开二十个标签页的活交给 DiffMind；我拿回一份带优先级和摘要的清单，只负责挑哪篇值得读。</p>
         <span class="oc-mark">01</span>
       </article>
       <article class="outcome reveal d1">
-        <span class="oc-idx">OUTCOME 02</span>
-        <h4>读得懂的比例<br>明显变高</h4>
-        <p>卡在术语和方法论上的次数少了。看不懂可以立刻问，不用攒一堆问题等下次见导师。</p>
+        <span class="oc-idx">GAIN 02</span>
+        <h4>敢问了：<br>卡住就立刻追问</h4>
+        <p>术语和方法论卡住的次数少了。看不懂可以立刻打断它、换说法再讲，不用攒一堆问题等下次见导师。</p>
         <span class="oc-mark">02</span>
       </article>
       <article class="outcome reveal d2">
-        <span class="oc-idx">OUTCOME 03</span>
-        <h4>笔记能直接<br>拿去用</h4>
-        <p>每读完一篇就有一页结构化的复述，写综述时不用再从头翻原文。</p>
+        <span class="oc-idx">GAIN 03</span>
+        <h4>笔记：<br>是我自己讲出来的</h4>
+        <p>每读完一篇就有一页结构化的复述，能直接拿去写综述。因为是我自己的话，写的时候不用再从头翻原文。</p>
         <span class="oc-mark">03</span>
       </article>
     </div>
 
     <blockquote class="pull reveal">
       读文献的瓶颈从来不是阅读速度，是没人告诉你这段到底在说什么。
-      <span>—— 所以我把"老师"这一环补上了</span>
+      <span>—— 所以我把&ldquo;老师&rdquo;这一环补上了</span>
     </blockquote>
   </section>
 
   <a class="next-work reveal" href="work-code.html">
     <div>
       <div class="nw-label">NEXT WORKLOG</div>
-      <div class="nw-name">代码学习与开发 · 作业能交，原理也得说得清</div>
+      <div class="nw-name">代码学习与开发 · 我先写，它来补，最后我讲得清</div>
     </div>
     <div class="nw-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="17" height="17"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
   </a>
 
   <footer class="foot">
     <div>
-      <div class="f-mono">WORKLOG 02 · READ</div>
+      <div class="f-mono">WORKLOG 02 · 与 AI 协作</div>
       <p style="margin:8px 0 0;color:var(--muted-d)">文献检索 / 精读 / 笔记</p>
     </div>
     <span class="mono" style="font-size:10px;letter-spacing:.16em;color:var(--muted-d)">2026.12</span>
