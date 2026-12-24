@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>决策器｜今天到底出不出去</title>
+  <meta name="description" content="拖动五人的意愿、钱和人均花销，切换天气，实时查看 MLP 给出的出门结论、概率与网络图。">
+  <style>
+    :root {
+      --paper: #f3eee3;
+      --paper-deep: #e9e1d1;
+      --card: #fbf8f1;
+      --ink: #16241e;
+      --muted: #5c6962;
+      --forest: #143d32;
+      --forest-deep: #0d2c24;
+      --amber: #f2a93b;
+      --cream: #f8f4ea;
+      --line: rgba(22, 36, 30, 0.12);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "SFMono-Regular", "Cascadia Mono", "Roboto Mono", Consolas, "Courier New", monospace;
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(ellipse 66% 48% at 4% 0%, rgba(242, 169, 59, 0.13), transparent 62%),
+        radial-gradient(ellipse 52% 52% at 100% 100%, rgba(20, 61, 50, 0.09), transparent 62%),
+        var(--paper);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    a:focus-visible {
+      outline: 3px solid var(--amber);
+      outline-offset: 4px;
+      border-radius: 8px;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--forest);
+      color: var(--cream);
+      font-size: 0.9rem;
+      font-weight: 700;
+      transform: translateY(-160%);
+      transition: transform 0.2s var(--ease-out);
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .page {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ---------- Header ---------- */
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      width: 100%;
+      max-width: 1280px;
+      height: 88px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      flex: none;
+      font-size: 1.0625rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      display: block;
+      width: 38px;
+      height: 38px;
+      filter: drop-shadow(0 5px 10px rgba(20, 61, 50, 0.18));
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: clamp(18px, 2.6vw, 38px);
+    }
+
+    .site-nav a {
+      position: relative;
+      padding: 10px 2px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+
+    .site-nav a:hover {
+      color: var(--ink);
+    }
+
+    .site-nav a[aria-current="page"] {
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .site-nav a[aria-current="page"]::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+      transform: translateX(-50%);
+    }
+
+    /* ---------- Workspace ---------- */
+
+    .workspace {
+      flex: 1;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 6px 32px 64px;
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin: 2px 0 22px;
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      font-size: 0.73rem;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: #8d5d12;
+    }
+
+    .page-head h1 {
+      margin: 0;
+      font-size: clamp(1.6rem, 2.5vw, 2.1rem);
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    .page-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 4px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .page-note::before {
+      content: "";
+      flex: none;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 372px minmax(0, 1fr);
+      gap: 26px;
+      align-items: start;
+    }
+
+    .panel,
+    .result-card {
+      border: 1px solid rgba(22, 36, 30, 0.1);
+      border-radius: 28px;
+      background: rgba(251, 248, 241, 0.95);
+      box-shadow: 0 26px 52px -36px rgba(22, 36, 30, 0.42);
+    }
+
+    /* ---------- Controls ---------- */
+
+    .controls {
+      padding: 22px 22px 20px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .panel-kicker {
+      margin: 0 0 4px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      color: #8d5d12;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .reset-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+      margin-top: 2px;
+      padding: 7px 11px;
+      border: 1px solid rgba(22, 36, 30, 0.16);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .reset-btn:hover {
+      background: #f1eadc;
+      border-color: rgba(22, 36, 30, 0.3);
+    }
+
+    .reset-btn:focus-visible {
+      outline: 3px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .reset-btn svg {
+      display: block;
+      width: 13px;
+      height: 13px;
+    }
+
+    .control-group + .control-group {
+      margin-top: 18px;
+      padding-top: 17px;
+      border-top: 1px dashed rgba(22, 36, 30, 0.16);
+    }
+
+    .group-head {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .group-no {
+      flex: none;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #8d5d12;
+    }
+
+    .group-title {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .group-hint {
+      margin-left: auto;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .slider-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .slider-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 22px;
+      color: var(--ink);
+    }
+
+    .slider-meta label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+
+    .slider-val {
+      display: inline-block;
+      min-width: 48px;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: #f0e9da;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.45;
+      text-align: center;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 24px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      --p: 50%;
+    }
+
+    .range:focus {
+      outline: none;
+    }
+
+    .range::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(
+        90deg,
+        var(--forest) 0,
+        var(--forest) var(--p),
+        #e3dbcc var(--p),
+        #e3dbcc 100%
+      );
+    }
+
+    .range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      margin-top: -6px;
+      border: 3px solid var(--forest);
+      border-radius: 50%;
+      background: #fffbf2;
+      box-shadow: 0 2px 5px rgba(22, 36, 30, 0.22);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .range:hover::-webkit-slider-thumb {
+      transform: scale(1.08);
+    }
+
+    .range:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 4px rgba(242, 169, 59, 0.46), 0 2px 5px rgba(22, 36, 30, 0.22);
+    }
+
+    .range::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #e3dbcc;
+    }
+
+    .range::-moz-range-progress {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--forest);
+    }
+
+    .range::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: 3px solid var(--forest);
+      border-radius: 50%;
+      background: #fffbf2;
+      box-shadow: 0 2px 5px rgba(22, 36, 30, 0.22);
+    }
+
+    .range:focus-visible::-moz-range-thumb {
+      box-shadow: 0 0 0 4px rgba(242, 169, 59, 0.46), 0 2px 5px rgba(22, 36, 30, 0.22);
+    }
+
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .weather-btn {
+      -webkit-appearance: none;
+      appearance: none;
+      padding: 9px 4px;
+      border: 1px solid rgba(22, 36, 30, 0.15);
+      border-radius: 11px;
+      background: #f1eadc;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.3;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease,
+        transform 0.18s ease;
+    }
+
+    .weather-btn:hover {
+      background: #ece3d2;
+      border-color: rgba(20, 61, 50, 0.42);
+    }
+
+    .weather-btn[aria-pressed="true"] {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: var(--cream);
+      box-shadow: 0 7px 14px -9px rgba(20, 61, 50, 0.68);
+    }
+
+    .weather-btn:active {
+      transform: translateY(1px);
+    }
+
+    .weather-btn:focus-visible {
+      outline: 3px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .cost-box {
+      margin-top: 13px;
+      padding: 11px 12px 5px;
+      border: 1px solid rgba(22, 36, 30, 0.07);
+      border-radius: 14px;
+      background: #f3ecdf;
+    }
+
+    .cost-box .slider-meta label {
+      font-weight: 700;
+    }
+
+    .cost-box .slider-val {
+      background: #fbf8f1;
+    }
+
+    /* ---------- Result card ---------- */
+
+    .result-card {
+      --state: #1b7657;
+      --state-soft: #e9f1ec;
+      padding: 26px 26px 24px;
+      transition: background-color 0.25s ease;
+    }
+
+    .result-card.is-no-go {
+      --state: #ae4a34;
+      --state-soft: #f5e7e2;
+    }
+
+    .result-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .result-kicker {
+      margin: 0 0 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: #8d5d12;
+    }
+
+    .verdict {
+      margin: 0;
+      font-size: clamp(3.4rem, 5.2vw, 4.9rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      color: var(--state);
+      transition: color 0.25s ease;
+    }
+
+    .prob-block {
+      flex: none;
+      margin-left: auto;
+      padding-bottom: 5px;
+      text-align: right;
+    }
+
+    .prob-label {
+      display: block;
+      margin: 0 0 2px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .prob-value {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: clamp(2rem, 3vw, 2.45rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--state);
+      font-variant-numeric: tabular-nums;
+      transition: color 0.25s ease;
+    }
+
+    .meter-wrap {
+      margin-top: 16px;
+    }
+
+    .meter {
+      position: relative;
+      height: 11px;
+      border-radius: 999px;
+      background: #ebe3d4;
+    }
+
+    .meter-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--state);
+      transition: width 0.28s var(--ease-out), background-color 0.25s ease;
+    }
+
+    .meter-threshold {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 3px;
+      height: 21px;
+      border-radius: 999px;
+      background: var(--ink);
+      box-shadow: 0 0 0 2px var(--card);
+      transform: translate(-50%, -50%);
+    }
+
+    .meter-scale {
+      position: relative;
+      height: 17px;
+      margin-top: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .meter-scale .zero {
+      position: absolute;
+      left: 0;
+    }
+
+    .meter-scale .hundred {
+      position: absolute;
+      right: 0;
+    }
+
+    .meter-scale .mid {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    .rule-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 13px 0 0;
+      padding: 11px 13px;
+      border: 1px solid rgba(22, 36, 30, 0.06);
+      border-radius: 12px;
+      background: #f4eee2;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      color: #3c4a43;
+    }
+
+    .rule-tag {
+      flex: none;
+      margin-top: 2px;
+      padding: 1px 7px;
+      border: 1px solid rgba(20, 61, 50, 0.2);
+      border-radius: 6px;
+      background: rgba(20, 61, 50, 0.05);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--forest);
+    }
+
+    .rule-text {
+      min-width: 0;
+    }
+
+    .mismatch {
+      font-weight: 700;
+      color: #94560e;
+    }
+
+    /* ---------- Network panel ---------- */
+
+    .network-panel {
+      margin-top: 17px;
+      padding: 15px 16px 13px;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(242, 169, 59, 0.16), transparent 38%),
+        linear-gradient(155deg, #18483b 0%, #123a2f 58%, #0d2c24 100%);
+      color: var(--cream);
+      box-shadow: inset 0 0 0 1px rgba(248, 244, 234, 0.08), 0 18px 30px -24px rgba(12, 42, 34, 0.55);
+    }
+
+    .network-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 2px 8px;
+    }
+
+    .network-title {
+      font-size: 0.86rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--cream);
+    }
+
+    .network-arch {
+      margin-left: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #f4c56a;
+      white-space: nowrap;
+    }
+
+    .scroll-hint {
+      display: none;
+      font-size: 0.7rem;
+      color: rgba(248, 244, 234, 0.56);
+      white-space: nowrap;
+    }
+
+    .network-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      margin: 0 -4px;
+      padding: 0 4px 3px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(248, 244, 234, 0.28) transparent;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .network-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .network-scroll::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: rgba(248, 244, 234, 0.26);
+    }
+
+    .network-svg {
+      display: block;
+      width: 100%;
+      min-width: 700px;
+      height: auto;
+      overflow: visible;
+    }
+
+    .network-svg text {
+      font-family: var(--font-sans);
+    }
+
+    .layer-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      fill: rgba(248, 244, 234, 0.48);
+    }
+
+    .edge {
+      fill: none;
+      stroke-linecap: round;
+    }
+
+    .pill-input {
+      fill: #174237;
+      stroke: rgba(248, 244, 234, 0.15);
+      stroke-width: 1;
+    }
+
+    .pill-hidden {
+      stroke: rgba(248, 244, 234, 0.14);
+      stroke-width: 1;
+    }
+
+    .pill-out {
+      stroke: rgba(248, 244, 234, 0.24);
+      stroke-width: 1;
+    }
+
+    .node-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      fill: rgba(248, 244, 234, 0.82);
+    }
+
+    .node-value {
+      font-size: 11px;
+      font-weight: 800;
+      fill: #ffd27a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .node-label-sm {
+      font-size: 9.5px;
+      font-weight: 700;
+      fill: rgba(248, 244, 234, 0.64);
+    }
+
+    .node-value-sm {
+      font-size: 10px;
+      font-weight: 800;
+      fill: #f8f4ea;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .out-label {
+      font-size: 11px;
+      font-weight: 700;
+      fill: rgba(22, 36, 30, 0.76);
+    }
+
+    .out-value {
+      font-size: 12.5px;
+      font-weight: 800;
+      fill: #16241e;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .network-help {
+      margin: 8px 2px 0;
+      font-size: 0.76rem;
+      line-height: 1.65;
+      color: rgba(248, 244, 234, 0.7);
+    }
+
+    /* ---------- Responsive ---------- */
+
+    @media (max-width: 1240px) {
+      .layout {
+        grid-template-columns: 344px minmax(0, 1fr);
+        gap: 22px;
+      }
+
+      .result-card {
+        padding: 24px 22px 22px;
+      }
+
+      .scroll-hint {
+        display: inline;
+      }
+    }
+
+    @media (max-width: 1040px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+      }
+
+      .controls {
+        padding: 22px 24px 20px;
+      }
+
+      .result-card {
+        padding: 24px 24px 22px;
+      }
+
+      .network-svg {
+        min-width: 680px;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .site-header {
+        height: 78px;
+        padding: 0 24px;
+      }
+
+      .workspace {
+        padding: 6px 24px 52px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .site-header {
+        height: 68px;
+        gap: 12px;
+        padding: 0 18px;
+      }
+
+      .brand {
+        gap: 9px;
+        font-size: 0.9375rem;
+      }
+
+      .brand-mark {
+        width: 33px;
+        height: 33px;
+      }
+
+      .site-nav {
+        gap: 13px;
+      }
+
+      .site-nav a {
+        padding: 8px 0;
+        font-size: 0.8125rem;
+      }
+
+      .site-nav a[aria-current="page"]::after {
+        bottom: -1px;
+        width: 5px;
+        height: 5px;
+      }
+
+      .workspace {
+        padding: 4px 16px 44px;
+      }
+
+      .page-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .page-head h1 {
+        font-size: 1.55rem;
+      }
+
+      .page-note {
+        margin: 0;
+        font-size: 0.8rem;
+        text-align: left;
+      }
+
+      .controls {
+        padding: 20px 18px 18px;
+        border-radius: 24px;
+      }
+
+      .panel-head {
+        margin-bottom: 16px;
+      }
+
+      .panel-title {
+        font-size: 1.22rem;
+      }
+
+      .result-card {
+        padding: 20px 16px 16px;
+        border-radius: 24px;
+      }
+
+      .verdict {
+        font-size: clamp(3rem, 15vw, 4.2rem);
+      }
+
+      .result-kicker {
+        font-size: 0.68rem;
+      }
+
+      .prob-label {
+        font-size: 0.7rem;
+      }
+
+      .meter-scale {
+        font-size: 0.64rem;
+      }
+
+      .rule-line {
+        padding: 10px 11px;
+        font-size: 0.82rem;
+      }
+
+      .rule-tag {
+        font-size: 0.66rem;
+        padding: 1px 6px;
+      }
+
+      .network-panel {
+        margin-top: 14px;
+        padding: 14px 12px 12px;
+        border-radius: 19px;
+      }
+
+      .network-head {
+        padding: 0 2px 7px;
+      }
+
+      .network-arch {
+        margin-left: 7px;
+        font-size: 0.68rem;
+      }
+
+      .scroll-hint {
+        display: inline;
+        font-size: 0.66rem;
+      }
+
+      .network-help {
+        font-size: 0.7rem;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .site-header {
+        padding: 0 14px;
+      }
+
+      .brand {
+        font-size: 0.875rem;
+      }
+
+      .site-nav {
+        gap: 10px;
+      }
+
+      .site-nav a {
+        font-size: 0.75rem;
+      }
+
+      .workspace {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .network-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <div class="page">
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="出门决策器，返回首页">
+        <svg class="brand-mark" viewBox="0 0 38 38" role="img" aria-hidden="true">
+          <rect width="38" height="38" rx="12" fill="#143d32"/>
+          <g stroke="#f8f4ea" stroke-width="1.3" opacity="0.5">
+            <path d="M9 12 L19 19 M9 26 L19 19 M19 19 L29 19"/>
+          </g>
+          <circle cx="9" cy="12" r="2.4" fill="#f2a93b"/>
+          <circle cx="9" cy="26" r="2.4" fill="#f2a93b"/>
+          <circle cx="19" cy="19" r="2.6" fill="#f8f4ea"/>
+          <circle cx="29" cy="19" r="2.4" fill="#f2a93b"/>
+        </svg>
+        <span class="brand-name">出门决策器</span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="index.html">首页</a>
+        <a href="decision.html" aria-current="page">决策器</a>
+        <a href="model.html">模型</a>
+        <a href="validation.html">验证</a>
+      </nav>
+    </header>
+
+    <main class="workspace" id="main">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">决策器</p>
+          <h1>调一调，看 MLP 怎么判</h1>
+        </div>
+        <p class="page-note">拖动滑块或切换天气，结果和网络图实时更新</p>
+      </div>
+
+      <div class="layout">
+        <!-- ---------------- 参数面板 ---------------- -->
+        <section class="panel controls" aria-labelledby="controls-title">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">参数面板</p>
+              <h2 class="panel-title" id="controls-title">今天的情况</h2>
+            </div>
+            <button type="button" class="reset-btn" id="resetBtn">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M13.2 6.2A5.6 5.6 0 1 0 13.6 9.4M13.2 2.6v3.6H9.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              恢复默认
+            </button>
+          </div>
+
+          <div class="control-group">
+            <div class="group-head">
+              <span class="group-no">01</span>
+              <h3 class="group-title">五个人有多想去</h3>
+              <span class="group-hint">0–100</span>
+            </div>
+            <div class="slider-list">
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="will-0">小川</label>
+                  <output class="slider-val" id="will-0-val" for="will-0">60</output>
+                </div>
+                <input class="range" type="range" id="will-0" min="0" max="100" step="10" value="60" data-kind="will" data-index="0" aria-label="小川的意愿，0 到 100">
+              </div>
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="will-1">小月</label>
+                  <output class="slider-val" id="will-1-val" for="will-1">60</output>
+                </div>
+                <input class="range" type="range" id="will-1" min="0" max="100" step="10" value="60" data-kind="will" data-index="1" aria-label="小月的意愿，0 到 100">
+              </div>
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="will-2">小烬</label>
+                  <output class="slider-val" id="will-2-val" for="will-2">60</output>
+                </div>
+                <input class="range" type="range" id="will-2" min="0" max="100" step="10" value="60" data-kind="will" data-index="2" aria-label="小烬的意愿，0 到 100">
+              </div>
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="will-3">小知</label>
+                  <output class="slider-val" id="will-3-val" for="will-3">60</output>
+                </div>
+                <input class="range" type="range" id="will-3" min="0" max="100" step="10" value="60" data-kind="will" data-index="3" aria-label="小知的意愿，0 到 100">
+              </div>
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="will-4">小宁</label>
+                  <output class="slider-val" id="will-4-val" for="will-4">60</output>
+                </div>
+                <input class="range" type="range" id="will-4" min="0" max="100" step="10" value="60" data-kind="will" data-index="4" aria-label="小宁的意愿，0 到 100">
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="group-head">
+              <span class="group-no">02</span>
+              <h3 class="group-title">今天天气</h3>
+            </div>
+            <div class="weather-grid" role="group" aria-label="当天的天气">
+              <button type="button" class="weather-btn" data-weather="0" aria-pressed="false">晴</button>
+              <button type="button" class="weather-btn" data-weather="1" aria-pressed="true">多云</button>
+              <button type="button" class="weather-btn" data-weather="2" aria-pressed="false">小雨</button>
+              <button type="button" class="weather-btn" data-weather="3" aria-pressed="false">大雨</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="group-head">
+              <span class="group-no">03</span>
+              <h3 class="group-title">钱够不够</h3>
+              <span class="group-hint">钱 ≥ 花销 才算付得起</span>
+            </div>
+            <div class="slider-list">
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="money-0">小川的钱</label>
+                  <output class="slider-val" id="money-0-val" for="money-0">¥300</output>
+                </div>
+                <input class="range" type="range" id="money-0" min="30" max="800" step="10" value="300" data-kind="money" data-index="0" aria-label="小川的钱，30 到 800 元">
+              </div>
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="money-1">小月的钱</label>
+                  <output class="slider-val" id="money-1-val" for="money-1">¥300</output>
+                </div>
+                <input class="range" type="range" id="money-1" min="30" max="800" step="10" value="300" data-kind="money" data-index="1" aria-label="小月的钱，30 到 800 元">
+              </div>
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="money-2">小烬的钱</label>
+                  <output class="slider-val" id="money-2-val" for="money-2">¥300</output>
+                </div>
+                <input class="range" type="range" id="money-2" min="30" max="800" step="10" value="300" data-kind="money" data-index="2" aria-label="小烬的钱，30 到 800 元">
+              </div>
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="money-3">小知的钱</label>
+                  <output class="slider-val" id="money-3-val" for="money-3">¥300</output>
+                </div>
+                <input class="range" type="range" id="money-3" min="30" max="800" step="10" value="300" data-kind="money" data-index="3" aria-label="小知的钱，30 到 800 元">
+              </div>
+              <div class="slider-row">
+                <div class="slider-meta">
+                  <label for="money-4">小宁的钱</label>
+                  <output class="slider-val" id="money-4-val" for="money-4">¥300</output>
+                </div>
+                <input class="range" type="range" id="money-4" min="30" max="800" step="10" value="300" data-kind="money" data-index="4" aria-label="小宁的钱，30 到 800 元">
+              </div>
+            </div>
+
+            <div class="cost-box">
+              <div class="slider-meta">
+                <label for="cost">人均花销</label>
+                <output class="slider-val" id="cost-val" for="cost">¥200</output>
+              </div>
+              <input class="range" type="range" id="cost" min="30" max="800" step="10" value="200" data-kind="cost" aria-label="人均花销，30 到 800 元">
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------------- 结果卡 + 网络图 ---------------- -->
+        <section class="panel result-card is-go" id="resultCard" aria-label="决策结果">
+          <div class="result-top">
+            <div>
+              <p class="result-kicker">MLP 的结论</p>
+              <p class="verdict" id="verdict">出门！</p>
+            </div>
+            <div class="prob-block">
+              <span class="prob-label">出门概率</span>
+              <p class="prob-value" id="probValue">0.0%</p>
+            </div>
+          </div>
+
+          <div class="meter-wrap">
+            <div class="meter" id="meter" role="img" aria-label="出门概率与 50% 门槛">
+              <div class="meter-fill" id="meterFill"></div>
+              <span class="meter-threshold" aria-hidden="true"></span>
+            </div>
+            <div class="meter-scale" aria-hidden="true">
+              <span class="zero">0%</span>
+              <span class="mid">50% 门槛</span>
+              <span class="hundred">100%</span>
+            </div>
+          </div>
+
+          <p class="rule-line">
+            <span class="rule-tag">规则对照</span>
+            <span class="rule-text" id="ruleText"></span>
+          </p>
+
+          <div class="network-panel">
+            <div class="network-head">
+              <div>
+                <span class="network-title">MLP 网络</span>
+                <span class="network-arch">15 → 20 → 10 → 1</span>
+              </div>
+              <span class="scroll-hint" id="scrollHint">左右滑动看完整网络</span>
+            </div>
+            <div class="network-scroll" id="networkScroll">
+              <svg class="network-svg" id="networkSvg" viewBox="0 0 760 580" role="img" aria-label="15 个输入、两层隐藏层和 1 个输出节点组成的 MLP 网络图"></svg>
+            </div>
+            <p class="network-help">
+              读图：节点里是当前数值和激活值；连线越亮、越粗，权重绝对值越大；金色为正权重，青色为负权重。
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* ============================================================
+       1. 训练好的网络参数（由 train_mlp.py 生成）
+       ============================================================ */
+    const MODEL = {"architecture":[15,20,10,1],"activation":["relu","relu","sigmoid"],"input_order":["小川意愿","小月意愿","小烬意愿","小知意愿","小宁意愿","小川的钱","小月的钱","小烬的钱","小知的钱","小宁的钱","人均花销","天气·晴","天气·多云","天气·小雨","天气·大雨"],"norm":{"will_div":100.0,"money_min":30.0,"money_span":770.0},"weights_max_abs":7.875876245691637,"layers":[{"W":[[-0.08682161103950202,-0.05621239358530927,-0.02739578537183813,-0.07718875766488084,4.037399310775205,0.08600170272798369,0.00035753035664945866,-0.024431300195365185,0.006457488384622476,0.15603692669651514,-0.147481753038662,-0.5898111650736362,-0.5948578221291101,-0.1587922632748536,-0.12883142265780034],[0.020895853036420307,0.02206848497625064,0.022454810857603105,-0.004647603254013586,0.002654966638583905,0.04743784830910132,0.01314513715701164,0.01766146502478862,-4.304227936148518,0.005696807721822597,4.22195777574937,-0.10029591844475978,-0.12256363832758065,0.09308790247306298,0.00015538900240268298],[-0.4921036729851061,-0.9106346546069235,0.3562668315755109,-0.7176972652439605,0.5293676812044832,0.14619159135613585,-0.8751501804668327,-0.07061395027124293,-0.8660216885872192,0.0031913299465004936,1.0150431860823594,0.1203759194144509,0.09956670969007121,0.0012256910607345128,-8.940629033392818e-05],[-0.014746586886252485,-0.09416230686591384,-0.2761554463582714,-0.04770452500561485,2.83325700261698,-0.0804936363827954,-0.07978061667107088,0.06987857017390903,-0.015507925755588618,-0.7741298893437447,0.9160967459922778,-0.4157521598726344,-0.36702438531132126,-0.06988366504173653,-0.04442426756319133],[-0.0483695846543449,-0.08181249135910558,-0.07478103352338092,-0.019113180436015023,0.05891428618134852,0.02055540174492287,-0.06591204466278272,0.030349524760935043,-0.030743165756247318,4.175595954001474,-4.053329201226093,0.2300634814629759,0.2414497785715836,-0.12499978962635208,-0.12115902648390241],[-0.20230506219306163,0.15109786747876494,-0.1180029666913244,-0.05002007721135362,2.7166971695733735,-0.020911753745529806,0.26574181113612166,0.0931848547620483,-0.22985977099812213,-0.03284383836112638,0.2586667810531143,-0.7046254339348387,-0.7372302431857559,1.6468206296982673,1.723715973817537],[6.8169705e-317,1.09395343e-316,1.8252733e-316,-2.0610224e-316,-7.1074856e-317,-1.6805586e-316,2.0996286e-316,-9.452382e-317,-6.4907815e-317,-2.4741567e-317,1.6734727e-316,-9.1333593e-317,-1.7594778e-316,-1.578734e-317,7.395029e-317],[0.14210169572094408,-0.4921992847159512,0.607472852039091,0.43504441011247347,1.1799249462007961,0.004182884099630696,-0.20030889799183701,0.21742172569709248,-0.2222561023001697,0.5523306657605185,-0.1468969962749243,-0.06457780880693453,0.006656294509088275,-0.2747953279454787,-0.35312571955466404],[0.04699928975140867,0.02630884466397347,0.16693484564749111,0.040851443377514035,0.0603133473058455,0.07863243226754296,0.044401534975857485,-4.557106900262402,0.027641723954930267,0.028127390842495652,4.458593827030173,-0.2722678019783664,-0.2732265276740855,0.021609227227905307,0.0015504253935501916],[0.05951725641103562,-0.034100861806873016,0.07204612500206306,-4.8049078117074435,0.07502765902724079,0.05649081393079926,0.00440607510217908,0.06111815102969559,0.011845129468452556,0.06810663361846746,-0.1116229657913429,0.9711904412961984,0.9805481142995368,0.11501906676914751,0.0010890876863617013],[-0.1132120987117203,-1.2066319177048508,-0.11068339888646393,0.13703392529568686,0.0650511911810701,0.026649122826986803,2.219859232046056,-0.03858035305337726,-0.026422830942187944,0.09392069774853479,-2.1799138649498153,0.12610020091850582,0.11394475746797922,0.28369583423871275,0.4095005074779662],[-0.18261785279222453,0.05647764352766326,0.18380241781056855,-0.08449558387449133,-2.9161699924979283,0.2576529253999072,-0.08974811019393712,0.022734104624641184,0.16514962281928092,-0.04290916266182113,-0.3120849039365467,0.7804510948372675,0.6633062915865203,-0.0033980472920193744,-0.001882792112722029],[-0.09092171213952609,1.2520161217019055,-0.09939008622287414,0.034805418522392696,-0.07737846815601676,0.14018087088090941,-1.9061142691526523,-0.04784479393451163,0.0475092124743478,-0.00029924070624647676,1.9212397482637376,-0.17799628799258627,-0.21700902757832208,-0.3226929439949636,-0.26160133334603103],[0.37473796433749856,-0.13057107688343797,-0.05050156004195904,-0.2143583673911064,1.0818486351836245,0.5405526349378849,0.45849057981936053,-0.2707896185244463,0.04952031701630071,0.3270317137409927,0.6296564145078208,-0.264766999639487,-0.2404233832181956,-0.045940326263173355,-0.0516526715714328],[0.10464625466978127,-1.3542504352605726,0.49491453379538297,-0.15024449100606288,-0.6684069318583413,0.7867288933136448,-0.8875073115161736,0.6154589062541637,0.11925032706380673,-0.5904585005546723,0.6400369339764943,0.7516839332055844,0.6703429565158318,-0.3987282575008411,-0.5153948324181484],[-0.09105172388282776,4.166517798787224,-0.07020372012701454,-0.08579263437272319,-0.029782016349649974,-0.02097624692636802,0.09262583918253267,0.016045962352686276,-0.024036029064008584,-0.03842413455331332,0.0005535740825767016,-0.5796561515606939,-0.6033602322725616,-2.4718985684746153,-2.5614458481271294],[-4.52121818027863,0.0021234651755248214,0.05929417616637823,0.06248923736024585,0.020912393496306414,0.05988262984759865,0.054243037098015846,-0.01827399722629038,0.04867673767618347,0.01976398424814703,-0.08846688122204076,0.834462656655682,0.8514846449608621,0.0678042170761811,0.022256699453094234],[-0.0029435264972300784,0.18958373057112818,-0.046265455217127195,-0.03176107715080405,-0.06232640109099118,-0.011081120329087923,3.7024444199822857,-0.019819950188237675,-0.03845628186737391,-0.07096192089368425,-3.643456953723519,0.4344349568343557,0.440495193338359,-0.5670449360798434,-0.5655296002302339],[0.01158775383695162,-0.008672218816609189,-4.586751700735682,-0.0065364295974162,0.031584740298961765,0.0508259110221784,0.01781051112119099,0.056283052357052554,0.024095560781228004,0.027592744315001427,-0.1054919611717572,0.851290405507942,0.8691623594545985,0.05119577135267734,0.007969028941077063],[-0.012311893449325852,0.03213875431312121,0.003301274936528071,0.02947316756539328,0.028279322075909077,-4.502324898148689,0.01995656171282701,0.025037358307063738,-0.001749252521065099,0.029409500245542917,4.40516648702988,-0.15714716601720824,-0.16492308565466918,0.0157988947673147,0.013364603902028269]],"b":[-1.396547122836884,0.13065472808852344,0.6160294410317659,-0.5140484754333638,0.04465541232739545,-0.8107448931018242,-0.08447687009483508,-0.5985539027249522,0.0570992966905601,1.7050630770850341,1.0160436375629287,1.0302294373015635,-0.0026358309627857487,-1.3264547807320781,1.4660704450041213,-1.328905277691468,1.6969386331370102,-0.298888964880884,1.7758335953122235,0.17961536476975018]},{"W":[[0.1811517927154466,-1.1748373953004014,-0.3367047227946823,0.22924732994876812,0.03258335733340621,-0.5945024343231176,-6.1171784e-317,0.2759357198279488,-0.7772979318652873,-1.8555584444532809,-0.2110835622700269,0.24179522961258612,0.39042224891859234,-0.08593055946969355,0.18388340465561234,0.2779359588589056,-0.36089610215822593,0.15040569253979358,-0.03283359882970047,0.26931735806946433],[0.26422333657394464,-7.176694329840529,-0.12329865132906845,0.08282342631099796,0.13019119568586787,-0.3208261897273849,4.292022e-317,-0.06451516207970415,0.39646158299094036,-5.1387021754311935,0.36948852803086285,-0.09208948923350237,0.3595167789353192,-0.10751797037602921,0.7870402110051559,0.16681860568259935,0.16206915572910224,0.0850661288484151,0.21606301646071172,0.19482672507484827],[0.1980446549403797,0.1825206468249444,-0.1980703172472017,0.09118873943928676,0.17143138292817073,-0.05616882820589419,-1.3486905e-317,-0.12674792893293588,-7.4496430469909,0.1187632020555142,-0.006474583568763358,-0.1465491543767872,0.23597024961809437,0.10535991598047309,0.8783104224963018,0.20455451059194543,0.18535576686848879,0.2950896602111497,-5.027237501324184,0.30425307340292235],[-0.7370123239672858,0.5655683667001988,0.256182464168891,-0.17685931270333966,0.20335078077678104,0.7746584992079428,-7.726824e-317,0.2364334639692751,0.49742412550595855,0.6452366683843734,1.227628283154334,0.09483682648040387,0.05752757016203535,0.06617803127944172,1.8451872417715962,-1.4210251702768117,0.29385003774625834,-0.08780341753313868,0.09900799742541806,0.1586496418987249],[-0.26662711813307816,-0.06572066914130778,0.3862465977407848,1.0319776433132097,-7.107450818255881,-0.4815042023114049,-2.19676453e-316,-0.16496390154299187,0.050907253251675014,-0.05400844372840581,-0.045126431991234214,-2.6404725203363966,-0.07509770465238903,0.5715555966409898,0.5588193055733204,0.057681311279916686,0.07571669174198498,0.10035119834292101,0.04143762254528981,0.13392025274043345],[0.1798783186760327,-0.07950110597973399,0.6461767506768528,-0.2570589759116646,0.0953529330119263,0.21553601898388042,-1.9113121e-316,-0.4092458339735468,-0.07761913388359479,-0.12355440412715156,-2.2555570675201544,-0.13523929231369236,1.2603952991144038,0.5643602868846682,0.3420774813233454,-0.3612058896571721,-0.025744649285264837,-7.617456129639836,0.05111687031217395,0.2503933823158142],[-0.1531677725138857,0.09363661463405677,-1.0505984110374509,-0.4902400130884783,0.05543097657537909,1.2644540706190248,7.1384976e-317,-0.4174754692485024,0.1984577384561554,0.15631088264413237,1.3671863480690893,-0.0844458803193679,-2.099427054419472,0.2335543125178262,0.7097207818290825,-5.819105423953549,0.2083289520294194,-0.6662242108027647,0.26789053301145266,0.32258763022970005],[-0.5397085740580807,0.12165037359385311,0.4679481920329285,0.07761301858156544,-0.2537109312775006,1.084915980806988,1.9447007e-316,-0.3186350483577501,-0.10021439265911963,-0.039865222003182835,-0.3096654390451634,0.12128204268009328,0.7596532609756798,0.16478987776874685,-0.12883305198168274,2.033257910504247,0.2999265079220881,-0.1316089340730567,0.2563529678184777,0.43911693111348343],[0.26907464266316605,0.08149178444186578,0.07090985716506558,-0.1948074208413671,0.058222223156633696,-0.21020830237013205,-9.5888844e-317,0.08614347716112544,0.038020582433424474,0.08114438869818326,0.08418255857889942,-0.026839791244044748,0.27710337307855126,0.6887740299113149,0.6263277014175409,0.09678966281446179,-4.880474472424602,0.23256833368971896,0.1370426988288056,-7.875876245691637],[-5.638498703028659,0.27763024709496786,-0.14637995441335888,-2.897983860536152,0.22733376240714495,-0.33681887502831415,-1.72873703e-316,-0.6537564736350568,0.2851835425186506,0.07472495461953509,0.19162533259776415,-0.20344942885676398,0.36946181777801124,-0.18849166424742964,0.8471577346052342,0.20118880857292215,0.20472666143617388,0.21908024187393818,0.26355617032292833,0.31533326906080733]],"b":[0.2874866539664066,-0.06445246105829351,-0.02345593989840105,0.6996464514896451,0.6138823740599701,1.4674327387485413,0.45243496383361914,-0.23149006323777674,0.5292801901866621,0.4072422271215151]},{"W":[[1.659806154752742,6.139130318136133,6.232590330762504,-1.5147116261592533,-6.303104854953748,-5.763455380821307,-4.748895021476131,-1.3018847099515956,6.506444556063578,-4.828897889414011]],"b":[-0.5048086249105229]}]};
+
+    /* ============================================================
+       2. 默认值与状态
+       ============================================================ */
+    const PEOPLE = ["小川", "小月", "小烬", "小知", "小宁"];
+    const WEATHERS = ["晴", "多云", "小雨", "大雨"];
+    const DEFAULT_STATE = {
+      will: [60, 60, 60, 60, 60],
+      money: [300, 300, 300, 300, 300],
+      cost: 200,
+      weather: 1
+    };
+    let state = cloneState(DEFAULT_STATE);
+
+    function cloneState(s) {
+      return { will: s.will.slice(), money: s.money.slice(), cost: s.cost, weather: s.weather };
+    }
+
+    /* ============================================================
+       3. MLP 前向传播（与 train_mlp.py 的 forward 一致）
+       ============================================================ */
+    function buildInput(s) {
+      const x = new Array(15).fill(0);
+      for (let i = 0; i < 5; i++) x[i] = s.will[i] / 100;
+      for (let i = 0; i < 5; i++) x[5 + i] = (s.money[i] - 30) / 770;
+      x[10] = (s.cost - 30) / 770;
+      for (let w = 0; w < 4; w++) x[11 + w] = s.weather === w ? 1 : 0;
+      return x;
+    }
+
+    function forwardModel(x) {
+      let a = x.slice();
+      const acts = [];
+      for (let l = 0; l < MODEL.layers.length; l++) {
+        const layer = MODEL.layers[l];
+        const isLast = l === MODEL.layers.length - 1;
+        const z = new Array(layer.W.length);
+        for (let j = 0; j < layer.W.length; j++) {
+          const row = layer.W[j];
+          let sum = layer.b[j];
+          for (let i = 0; i < row.length; i++) sum += row[i] * a[i];
+          z[j] = sum;
+        }
+        if (isLast) {
+          a = z.map((v) => 1 / (1 + Math.exp(-v)));
+        } else {
+          a = z.map((v) => (v > 0 ? v : 0));
+        }
+        acts.push(a);
+      }
+      return { prob: a[0], acts: acts };
+    }
+
+    /* ============================================================
+       4. 用于对照的显式规则
+       ============================================================ */
+    function ruleCheck(s) {
+      const eligible = [];
+      for (let i = 0; i < 5; i++) {
+        eligible.push(s.will[i] >= 60 && s.money[i] >= s.cost);
+      }
+      const count = eligible.filter(Boolean).length;
+      const weatherOk = s.weather <= 1;
+      const go = weatherOk && count >= 3;
+      let text;
+      if (weatherOk && count >= 3) {
+        text = "有 " + count + " 人又想去又付得起（需 ≥ 3 人），天气" + WEATHERS[s.weather] + " → 满足出门条件。";
+      } else if (weatherOk) {
+        text = (count === 0 ? "没有人" : "只有 " + count + " 人") + "又想去又付得起（需 ≥ 3 人），天气" + WEATHERS[s.weather] + " → 不满足出门条件。";
+      } else if (count >= 3) {
+        text = "天气" + WEATHERS[s.weather] + "不适宜；虽然有 " + count + " 人又想去又付得起，仍不满足出门条件。";
+      } else {
+        text = "天气" + WEATHERS[s.weather] + "不适宜，且" + (count === 0 ? "没有人" : "只有 " + count + " 人") + "又想去又付得起（需 ≥ 3 人）→ 不满足出门条件。";
+      }
+      return { go: go, count: count, text: text, weatherOk: weatherOk };
+    }
+
+    /* ============================================================
+       5. DOM 引用
+       ============================================================ */
+    const els = {
+      card: document.getElementById("resultCard"),
+      verdict: document.getElementById("verdict"),
+      probValue: document.getElementById("probValue"),
+      meter: document.getElementById("meter"),
+      meterFill: document.getElementById("meterFill"),
+      ruleText: document.getElementById("ruleText"),
+      networkScroll: document.getElementById("networkScroll"),
+      scrollHint: document.getElementById("scrollHint"),
+      resetBtn: document.getElementById("resetBtn"),
+      willOuts: PEOPLE.map((_, i) => document.getElementById("will-" + i + "-val")),
+      moneyOuts: PEOPLE.map((_, i) => document.getElementById("money-" + i + "-val")),
+      costOut: document.getElementById("cost-val")
+    };
+
+    const rangeInputs = Array.from(document.querySelectorAll('input[type="range"][data-kind]'));
+    const weatherBtns = Array.from(document.querySelectorAll(".weather-btn"));
+
+    /* ============================================================
+       6. 网络图绘制
+       ============================================================ */
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.getElementById("networkSvg");
+
+    const NET = {
+      input: { x: 12, w: 114, h: 23 },
+      h1: { x: 267, w: 66, h: 20 },
+      h2: { x: 446, w: 66, h: 21 },
+      out: { x: 630, w: 114, h: 36 }
+    };
+    const INPUT_Y = [56, 87, 118, 149, 180, 223, 254, 285, 316, 347, 390, 433, 464, 495, 526];
+    const H1_Y = Array.from({ length: 20 }, (_, i) => 280 + (i - 9.5) * 23.8);
+    const H2_Y = Array.from({ length: 10 }, (_, i) => 280 + (i - 4.5) * 45.6);
+    const OUT_Y = 280;
+
+    const INPUT_LABELS = [
+      "小川意愿", "小月意愿", "小烬意愿", "小知意愿", "小宁意愿",
+      "小川的钱", "小月的钱", "小烬的钱", "小知的钱", "小宁的钱",
+      "人均花销", "天气·晴", "天气·多云", "天气·小雨", "天气·大雨"
+    ];
+
+    const HIDDEN_DARK = [23, 64, 53];
+    const HIDDEN_BRIGHT = [46, 128, 104];
+    const POS_COLOR = "#f2b24a";
+    const NEG_COLOR = "#7ccbdd";
+
+    function svgEl(tag, attrs) {
+      const el = document.createElementNS(NS, tag);
+      if (attrs) {
+        for (const key in attrs) el.setAttribute(key, attrs[key]);
+      }
+      return el;
+    }
+
+    function addText(parent, attrs, text) {
+      const t = svgEl("text", attrs);
+      t.textContent = text;
+      parent.appendChild(t);
+      return t;
+    }
+
+    function mixColor(a, b, t) {
+      const k = Math.max(0, Math.min(1, t));
+      const c = a.map((v, i) => Math.round(v + (b[i] - v) * k));
+      return "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+    }
+
+    const netRefs = {
+      inputs: [],
+      h1: [],
+      h2: [],
+      out: null
+    };
+
+    function createPill(parent, x, w, h, cy, rx, fillClass, labelClass, valueClass, labelText, fillInitial) {
+      const g = svgEl("g");
+      const rect = svgEl("rect", {
+        x: x,
+        y: cy - h / 2,
+        width: w,
+        height: h,
+        rx: rx,
+        class: fillClass
+      });
+      if (fillInitial) rect.setAttribute("fill", fillInitial);
+      g.appendChild(rect);
+      const label = addText(g, {
+        x: x + 9,
+        y: cy + 0.5,
+        "dominant-baseline": "central",
+        class: labelClass
+      }, labelText);
+      const value = addText(g, {
+        x: x + w - 9,
+        y: cy + 0.5,
+        "dominant-baseline": "central",
+        "text-anchor": "end",
+        class: valueClass
+      }, "0");
+      parent.appendChild(g);
+      return { rect: rect, label: label, value: value };
+    }
+
+    function buildNetwork() {
+      // 层标题
+      const titles = [
+        ["输入层 · 15", 69],
+        ["隐藏层 1 · 20", 300],
+        ["隐藏层 2 · 10", 479],
+        ["输出 · 1", 687]
+      ];
+      titles.forEach(([text, x]) => {
+        addText(svg, { x: x, y: 22, "text-anchor": "middle", class: "layer-title" }, text);
+      });
+
+      const edgesGroup = svgEl("g");
+      const nodesGroup = svgEl("g");
+      svg.appendChild(edgesGroup);
+      svg.appendChild(nodesGroup);
+
+      // 连线：颜色区分子正负，深浅/粗细表示权重绝对值大小
+      const W1 = MODEL.layers[0].W;
+      const W2 = MODEL.layers[1].W;
+      const W3 = MODEL.layers[2].W;
+      let maxAbs = 0;
+      for (const layer of MODEL.layers) {
+        for (const row of layer.W) {
+          for (const w of row) maxAbs = Math.max(maxAbs, Math.abs(w));
+        }
+      }
+
+      function addEdge(x1, y1, x2, y2, w) {
+        const t = Math.pow(Math.min(1, Math.abs(w) / maxAbs), 0.72);
+        const line = svgEl("line", {
+          x1: x1,
+          y1: y1,
+          x2: x2,
+          y2: y2,
+          class: "edge",
+          stroke: w >= 0 ? POS_COLOR : NEG_COLOR,
+          "stroke-width": (0.42 + 1.5 * t).toFixed(2),
+          "stroke-opacity": (0.05 + 0.68 * t).toFixed(3)
+        });
+        edgesGroup.appendChild(line);
+      }
+
+      for (let j = 0; j < 20; j++) {
+        for (let i = 0; i < 15; i++) {
+          addEdge(NET.input.x + NET.input.w, INPUT_Y[i], NET.h1.x, H1_Y[j], W1[j][i]);
+        }
+      }
+      for (let k = 0; k < 10; k++) {
+        for (let j = 0; j < 20; j++) {
+          addEdge(NET.h1.x + NET.h1.w, H1_Y[j], NET.h2.x, H2_Y[k], W2[k][j]);
+        }
+      }
+      for (let k = 0; k < 10; k++) {
+        addEdge(NET.h2.x + NET.h2.w, H2_Y[k], NET.out.x, OUT_Y, W3[0][k]);
+      }
+
+      // 输入层节点
+      for (let i = 0; i < 15; i++) {
+        const pill = createPill(
+          nodesGroup,
+          NET.input.x, NET.input.w, NET.input.h, INPUT_Y[i], NET.input.h / 2,
+          "pill-input", "node-label", "node-value", INPUT_LABELS[i], null
+        );
+        netRefs.inputs.push(pill);
+      }
+
+      // 隐藏层 1
+      for (let j = 0; j < 20; j++) {
+        const pill = createPill(
+          nodesGroup,
+          NET.h1.x, NET.h1.w, NET.h1.h, H1_Y[j], NET.h1.h / 2,
+          "pill-hidden", "node-label-sm", "node-value-sm", "h" + (j + 1), "#174035"
+        );
+        pill.rect.setAttribute("fill", "#174035");
+        netRefs.h1.push(pill);
+      }
+
+      // 隐藏层 2
+      for (let k = 0; k < 10; k++) {
+        const pill = createPill(
+          nodesGroup,
+          NET.h2.x, NET.h2.w, NET.h2.h, H2_Y[k], NET.h2.h / 2,
+          "pill-hidden", "node-label-sm", "node-value-sm", "g" + (k + 1), "#174035"
+        );
+        pill.rect.setAttribute("fill", "#174035");
+        netRefs.h2.push(pill);
+      }
+
+      // 输出节点
+      netRefs.out = createPill(
+        nodesGroup,
+        NET.out.x, NET.out.w, NET.out.h, OUT_Y, NET.out.h / 2,
+        "pill-out", "out-label", "out-value", "出门概率", "#f4c15d"
+      );
+    }
+
+    function updateNetwork(inputs, prob, acts, go) {
+      // 输入值
+      for (let i = 0; i < 5; i++) netRefs.inputs[i].value.textContent = String(state.will[i]);
+      for (let i = 0; i < 5; i++) netRefs.inputs[5 + i].value.textContent = "¥" + state.money[i];
+      netRefs.inputs[10].value.textContent = "¥" + state.cost;
+      for (let w = 0; w < 4; w++) {
+        const active = state.weather === w;
+        netRefs.inputs[11 + w].value.textContent = active ? "1" : "0";
+        netRefs.inputs[11 + w].value.setAttribute("fill", active ? "#ffd27a" : "rgba(248,244,234,0.42)");
+      }
+
+      // 隐藏层 1：激活值 + 颜色深浅
+      const a1 = acts[0];
+      for (let j = 0; j < 20; j++) {
+        const v = a1[j];
+        netRefs.h1[j].value.textContent = v.toFixed(2);
+        netRefs.h1[j].rect.setAttribute("fill", mixColor(HIDDEN_DARK, HIDDEN_BRIGHT, v / (v + 1)));
+      }
+
+      // 隐藏层 2
+      const a2 = acts[1];
+      for (let k = 0; k < 10; k++) {
+        const v = a2[k];
+        netRefs.h2[k].value.textContent = v.toFixed(2);
+        netRefs.h2[k].rect.setAttribute("fill", mixColor(HIDDEN_DARK, HIDDEN_BRIGHT, v / (v + 1)));
+      }
+
+      // 输出节点
+      let probText;
+      if (prob > 0 && prob < 1 && prob >= 0.9995) {
+        probText = ">0.999";
+      } else if (prob > 0 && prob < 0.0005) {
+        probText = "<0.001";
+      } else {
+        probText = prob.toFixed(3);
+      }
+      netRefs.out.value.textContent = probText;
+      netRefs.out.rect.setAttribute("fill", go ? "#f4c15d" : "#e68b6f");
+    }
+
+    /* ============================================================
+       7. 界面刷新
+       ============================================================ */
+    function setRangeFill(input) {
+      const min = Number(input.min);
+      const max = Number(input.max);
+      const value = Number(input.value);
+      const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
+      input.style.setProperty("--p", pct.toFixed(2) + "%");
+    }
+
+    function syncControls() {
+      rangeInputs.forEach((input) => {
+        const kind = input.dataset.kind;
+        if (kind === "will") {
+          const i = Number(input.dataset.index);
+          input.value = state.will[i];
+          els.willOuts[i].textContent = String(state.will[i]);
+        } else if (kind === "money") {
+          const i = Number(input.dataset.index);
+          input.value = state.money[i];
+          els.moneyOuts[i].textContent = "¥" + state.money[i];
+        } else {
+          input.value = state.cost;
+          els.costOut.textContent = "¥" + state.cost;
+        }
+        setRangeFill(input);
+      });
+
+      weatherBtns.forEach((btn) => {
+        const active = Number(btn.dataset.weather) === state.weather;
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+
+    function refresh() {
+      syncControls();
+
+      const inputs = buildInput(state);
+      const result = forwardModel(inputs);
+      const prob = result.prob;
+      const go = prob >= 0.5;
+      const rule = ruleCheck(state);
+
+      // 结果卡
+      els.card.classList.toggle("is-go", go);
+      els.card.classList.toggle("is-no-go", !go);
+      els.verdict.textContent = go ? "出门！" : "不出门";
+      const rawPct = prob * 100;
+      let pctLabel;
+      if (prob > 0 && prob < 1 && rawPct >= 99.95) {
+        pctLabel = ">99.9";
+      } else if (prob > 0 && rawPct < 0.05) {
+        pctLabel = "<0.1";
+      } else {
+        pctLabel = rawPct.toFixed(1);
+      }
+      els.probValue.textContent = pctLabel + "%";
+      els.meterFill.style.width = (prob * 100).toFixed(2) + "%";
+      els.meter.setAttribute("aria-label", "出门概率 " + pctLabel + "%，门槛 50%");
+
+      // 规则对照（模型与规则极少数情况下可能不一致，如实标注）
+      els.ruleText.textContent = rule.text;
+      if (go !== rule.go) {
+        const warn = document.createElement("span");
+        warn.className = "mismatch";
+        warn.textContent = " 注意：MLP 本次判断与规则不一致。";
+        els.ruleText.appendChild(warn);
+      }
+
+      // 网络图
+      updateNetwork(inputs, prob, result.acts, go);
+      updateScrollHint();
+    }
+
+    function updateScrollHint() {
+      const needScroll = els.networkScroll.scrollWidth > els.networkScroll.clientWidth + 2;
+      els.scrollHint.style.display = needScroll ? "inline" : "none";
+    }
+
+    /* ============================================================
+       8. 事件绑定
+       ============================================================ */
+    rangeInputs.forEach((input) => {
+      input.addEventListener("input", () => {
+        const kind = input.dataset.kind;
+        if (kind === "will") {
+          state.will[Number(input.dataset.index)] = Number(input.value);
+        } else if (kind === "money") {
+          state.money[Number(input.dataset.index)] = Number(input.value);
+        } else {
+          state.cost = Number(input.value);
+        }
+        refresh();
+      });
+    });
+
+    weatherBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.weather = Number(btn.dataset.weather);
+        refresh();
+      });
+    });
+
+    els.resetBtn.addEventListener("click", () => {
+      state = cloneState(DEFAULT_STATE);
+      refresh();
+    });
+
+    window.addEventListener("resize", updateScrollHint);
+
+    /* ============================================================
+       9. 启动
+       ============================================================ */
+    buildNetwork();
+    refresh();
+  </script>
+</body>
+</html>

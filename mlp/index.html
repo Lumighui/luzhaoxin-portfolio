@@ -1,356 +1,714 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>今天出不出门 · 一个 87 参数的小网络</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今天到底出不出去｜MLP多层感知机之出门决策器</title>
+  <meta name="description" content="MLP 多层感知机之出门决策器：综合五个人的意愿、当天天气、每个人的钱和人均花销，实时给出今天出门或不出门的结论。">
+  <style>
+    :root {
+      --paper: #f3eee3;
+      --paper-deep: #e9e1d1;
+      --ink: #16241e;
+      --muted: #5c6962;
+      --forest: #143d32;
+      --forest-deep: #0d2c24;
+      --amber: #f2a93b;
+      --cream: #f8f4ea;
+      --line: rgba(22, 36, 30, 0.14);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "SFMono-Regular", "Cascadia Mono", "Roboto Mono", Consolas, "Courier New", monospace;
+
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(ellipse 70% 58% at 6% 0%, rgba(242, 169, 59, 0.16), transparent 62%),
+        radial-gradient(ellipse 56% 58% at 100% 100%, rgba(20, 61, 50, 0.1), transparent 62%),
+        var(--paper);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    a:focus-visible {
+      outline: 3px solid var(--amber);
+      outline-offset: 4px;
+      border-radius: 8px;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--forest);
+      color: var(--cream);
+      font-size: 0.9rem;
+      font-weight: 700;
+      transform: translateY(-160%);
+      transition: transform 0.2s var(--ease-out);
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .page {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ---------- Header ---------- */
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      width: 100%;
+      max-width: 1280px;
+      height: 88px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      flex: none;
+      font-size: 1.0625rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      display: block;
+      width: 38px;
+      height: 38px;
+      filter: drop-shadow(0 5px 10px rgba(20, 61, 50, 0.18));
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: clamp(18px, 2.6vw, 38px);
+    }
+
+    .site-nav a {
+      position: relative;
+      padding: 10px 2px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+
+    .site-nav a:hover {
+      color: var(--ink);
+    }
+
+    .site-nav a[aria-current="page"] {
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .site-nav a[aria-current="page"]::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+      transform: translateX(-50%);
+    }
+
+    /* ---------- Hero layout ---------- */
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.14fr) minmax(380px, 0.86fr);
+      align-items: center;
+      gap: clamp(40px, 5vw, 76px);
+      flex: 1;
+      width: 100%;
+      max-width: 1280px;
+      min-height: calc(100vh - 88px);
+      margin: 0 auto;
+      padding: 24px 32px 56px;
+    }
+
+    .hero-copy {
+      min-width: 0;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(4rem, 8.3vw, 7.5rem);
+      font-weight: 900;
+      line-height: 1.03;
+      letter-spacing: 0.012em;
+      color: var(--ink);
+    }
+
+    .title-line {
+      display: block;
+    }
+
+    .title-line--green {
+      color: var(--forest);
+    }
+
+    .hero-subtitle {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 28px 0 0;
+      font-size: clamp(1.2rem, 1.85vw, 1.65rem);
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    .hero-subtitle::before {
+      content: "";
+      flex: none;
+      width: 28px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--amber);
+      transform: translateY(1px);
+    }
+
+    .hero-intro {
+      max-width: 36em;
+      margin: 22px 0 0;
+      font-size: clamp(1rem, 1.2vw, 1.125rem);
+      line-height: 1.9;
+      color: var(--muted);
+      text-wrap: pretty;
+    }
+
+    .nb {
+      white-space: nowrap;
+    }
+
+    .hero-intro strong {
+      color: var(--ink);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 36px;
+      padding: 11px 12px 11px 28px;
+      border-radius: 999px;
+      background: var(--forest);
+      color: var(--cream);
+      font-size: 1.0625rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: 0 16px 32px -12px rgba(20, 61, 50, 0.55);
+      transition: transform 0.28s var(--ease-out), background-color 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .cta:hover {
+      background: var(--forest-deep);
+      transform: translateY(-2px);
+      box-shadow: 0 22px 38px -14px rgba(20, 61, 50, 0.6);
+    }
+
+    .cta-icon {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--amber);
+      color: var(--ink);
+      transition: transform 0.28s var(--ease-out);
+    }
+
+    .cta:hover .cta-icon {
+      transform: translateX(3px);
+    }
+
+    .cta-icon svg {
+      display: block;
+      width: 17px;
+      height: 17px;
+    }
+
+    /* ---------- Process card ---------- */
+
+    .process {
+      position: relative;
+      min-width: 0;
+      padding: clamp(28px, 3.2vw, 44px);
+      border-radius: 34px;
+      overflow: hidden;
+      color: var(--cream);
+      background:
+        radial-gradient(circle at 105% -10%, rgba(242, 169, 59, 0.22), transparent 42%),
+        linear-gradient(152deg, #194a3d 0%, #11372c 56%, #0c2a22 100%);
+      box-shadow: 0 34px 64px -30px rgba(12, 42, 34, 0.62);
+    }
+
+    .process::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(248, 244, 234, 0.1);
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .process > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .process-net {
+      position: absolute;
+      z-index: 0;
+      right: -124px;
+      bottom: -146px;
+      width: 490px;
+      height: 490px;
+      color: var(--cream);
+      opacity: 0.13;
+      pointer-events: none;
+    }
+
+    .process-kicker {
+      margin: 0 0 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.24em;
+      color: var(--amber);
+    }
+
+    .process-title {
+      margin: 0;
+      font-size: clamp(1.45rem, 2vw, 1.8rem);
+      font-weight: 800;
+      line-height: 1.35;
+      letter-spacing: 0.02em;
+      color: var(--cream);
+    }
+
+    .steps {
+      margin: 26px 0 0;
+      padding: 0;
+      list-style: none;
+      border-top: 1px solid rgba(248, 244, 234, 0.14);
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+      padding: 22px 0;
+      border-bottom: 1px solid rgba(248, 244, 234, 0.14);
+    }
+
+    .step:last-child {
+      padding-bottom: 8px;
+      border-bottom: 0;
+    }
+
+    .step-no {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(248, 244, 234, 0.26);
+      border-radius: 50%;
+      background: rgba(248, 244, 234, 0.05);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--amber);
+    }
+
+    .step h3 {
+      margin: 8px 0 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: 0.02em;
+      color: var(--cream);
+    }
+
+    .step p {
+      margin: 8px 0 0;
+      font-size: 0.94rem;
+      line-height: 1.8;
+      color: rgba(248, 244, 234, 0.72);
+    }
+
+    .process-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+      margin: 20px 0 0;
+      padding-top: 20px;
+      border-top: 1px solid rgba(248, 244, 234, 0.14);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: rgba(248, 244, 234, 0.58);
+    }
+
+    .process-meta b {
+      font-weight: 700;
+      color: rgba(248, 244, 234, 0.92);
+    }
+
+    .process-meta i {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--amber);
+      opacity: 0.85;
+    }
+
+    /* ---------- Motion ---------- */
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero-copy > * {
+      animation: rise 0.75s var(--ease-out) both;
+    }
+
+    .hero-copy > *:nth-child(1) { animation-delay: 0.04s; }
+    .hero-copy > *:nth-child(2) { animation-delay: 0.12s; }
+    .hero-copy > *:nth-child(3) { animation-delay: 0.2s; }
+    .hero-copy > *:nth-child(4) { animation-delay: 0.28s; }
+
+    .process {
+      animation: rise 0.85s 0.16s var(--ease-out) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    /* ---------- Responsive ---------- */
+
+    @media (max-width: 980px) {
+      .site-header {
+        height: 78px;
+        padding: 0 24px;
+      }
+
+      .hero {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 40px;
+        min-height: 0;
+        padding: 36px 24px 56px;
+      }
+
+      .hero-title {
+        font-size: clamp(4rem, 13vw, 6.6rem);
+      }
+
+      .process {
+        max-width: 640px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .site-header {
+        height: 68px;
+        gap: 12px;
+        padding: 0 18px;
+      }
+
+      .brand {
+        gap: 9px;
+        font-size: 0.9375rem;
+      }
+
+      .brand-mark {
+        width: 33px;
+        height: 33px;
+      }
+
+      .site-nav {
+        gap: 13px;
+      }
+
+      .site-nav a {
+        padding: 8px 0;
+        font-size: 0.8125rem;
+      }
+
+      .site-nav a[aria-current="page"]::after {
+        bottom: -1px;
+        width: 5px;
+        height: 5px;
+      }
+
+      .hero {
+        gap: 32px;
+        padding: 28px 18px 44px;
+      }
+
+      .hero-title {
+        font-size: clamp(3.6rem, 16.2vw, 5.2rem);
+        line-height: 1.05;
+      }
+
+      .hero-subtitle {
+        gap: 10px;
+        margin-top: 22px;
+        font-size: 1.12rem;
+      }
+
+      .hero-subtitle::before {
+        width: 20px;
+        height: 3px;
+      }
+
+      .hero-intro {
+        margin-top: 18px;
+        font-size: 0.97rem;
+        line-height: 1.85;
+      }
+
+      .cta {
+        margin-top: 28px;
+        padding: 10px 10px 10px 24px;
+        gap: 13px;
+        font-size: 1rem;
+      }
+
+      .cta-icon {
+        width: 34px;
+        height: 34px;
+      }
+
+      .process {
+        padding: 26px 22px 24px;
+        border-radius: 28px;
+      }
+
+      .steps {
+        margin-top: 22px;
+      }
+
+      .step {
+        grid-template-columns: 40px minmax(0, 1fr);
+        gap: 14px;
+        padding: 19px 0;
+      }
+
+      .step-no {
+        width: 38px;
+        height: 38px;
+        font-size: 0.7rem;
+      }
+
+      .step h3 {
+        margin-top: 6px;
+        font-size: 1.08rem;
+      }
+
+      .step p {
+        font-size: 0.9rem;
+        line-height: 1.75;
+      }
+
+      .process-meta {
+        gap: 7px;
+        font-size: 0.75rem;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .site-header {
+        padding: 0 14px;
+      }
+
+      .brand {
+        font-size: 0.875rem;
+      }
+
+      .site-nav {
+        gap: 10px;
+      }
+
+      .site-nav a {
+        font-size: 0.75rem;
+      }
+
+      .hero {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+    }
+  </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
 
-<nav class="topbar">
-  <div class="brand"><span class="dot"></span>出门决策机<span class="tag">MLP · 8-6-4-1</span></div>
-  <div class="navlinks">
-    <a href="#scene">场景</a>
-    <a href="#data">数据</a>
-    <a href="#net">网络</a>
-    <a href="#train">训练</a>
-    <a href="#sim">模拟</a>
-    <a href="#prove">结论</a>
-  </div>
-</nav>
+  <div class="page">
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="出门决策器，返回首页">
+        <svg class="brand-mark" viewBox="0 0 38 38" role="img" aria-hidden="true">
+          <rect width="38" height="38" rx="12" fill="#143d32"/>
+          <g stroke="#f8f4ea" stroke-width="1.3" opacity="0.5">
+            <path d="M9 12 L19 19 M9 26 L19 19 M19 19 L29 19"/>
+          </g>
+          <circle cx="9" cy="12" r="2.4" fill="#f2a93b"/>
+          <circle cx="9" cy="26" r="2.4" fill="#f2a93b"/>
+          <circle cx="19" cy="19" r="2.6" fill="#f8f4ea"/>
+          <circle cx="29" cy="19" r="2.4" fill="#f2a93b"/>
+        </svg>
+        <span class="brand-name">出门决策器</span>
+      </a>
 
-<main>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="index.html" aria-current="page">首页</a>
+        <a href="decision.html">决策器</a>
+        <a href="model.html">模型</a>
+        <a href="validation.html">验证</a>
+      </nav>
+    </header>
 
-<section id="scene" class="hero">
-  <div class="hero-grid">
-    <div class="hero-copy">
-      <div class="kicker">周六 · 08:47</div>
-      <h1>今天这天，<br>到底出不出门？</h1>
-      <p class="lead">
-        三个室友，一个天气，一张钱包。把这堆乱七八糟的念头压成一个问题：
-        <strong>去，还是不去。</strong>
-      </p>
-      <p class="lead sub">
-        下面这个页面，用 87 个参数的小网络把这件事学会了。你能看见它的每一个连接、
-        每一次认错、以及它最后到底学到了什么。
-      </p>
-      <div class="hero-meta">
-        <span>8 个输入</span><span>2 个隐藏层</span><span>87 个参数</span><span>纯浏览器训练</span>
-      </div>
-    </div>
+    <main class="hero" id="main">
+      <section class="hero-copy" aria-labelledby="hero-title">
+        <h1 class="hero-title" id="hero-title">
+          <span class="title-line">今天到底</span>
+          <span class="title-line title-line--green">出不出去</span>
+        </h1>
 
-    <div class="chat">
-      <div class="chat-head"><span class="avatar a1">林</span>周末出门小分队 <span class="chat-time">3 人</span></div>
-      <div class="msg"><span class="avatar a1">林</span><div><b>小林</b><p>天气挺好，走吧走吧</p></div></div>
-      <div class="msg"><span class="avatar a2">M</span><div><b>阿May</b><p>我都可以，但别太花钱，这周已经超了</p></div></div>
-      <div class="msg"><span class="avatar a3">王</span><div><b>老王</b><p>我有点累……</p><i>已读不回 20 分钟</i></div></div>
-      <div class="chat-foot">于是你们需要一个裁判。</div>
-    </div>
-  </div>
-</section>
+        <p class="hero-subtitle">MLP多层感知机之出门决策器</p>
 
-<section id="data">
-  <div class="sec-head">
-    <span class="num">01</span>
-    <h2>先说清楚：网络要学的是什么</h2>
-  </div>
-  <p class="sec-lead">
-    没有数据就没有学习。这里的数据不是网上抄来的，是一条写死的「人类规则」生成的
-    —— 所以答案随时可以对照，网络到底学到了几分，一眼就能看出来。
-  </p>
+        <p class="hero-intro">
+          五个人想去吗？天气合适吗？钱够不够？把答案交给训练好的 MLP，它会<span class="nb">综合</span> <strong>15 维输入</strong><span class="nb">算出</span>概率，告诉你今天到底出不出去。
+        </p>
 
-  <div class="two-col">
-    <div class="card rule-card">
-      <div class="card-label">真实世界的规则</div>
-      <div class="formula">
-        效用 = <em>0.28</em>·天气 + <em>0.14</em>·平均意愿 + <em>0.40</em>·短板门 + <em>0.18</em>·一致性
-      </div>
-      <div class="formula">
-        P(去) = σ( <em>32</em> × ( 效用 − <em>0.60</em> ) )
-      </div>
-      <ul class="parts">
-        <li>
-          <b>天气适宜度</b>
-          <span>天气基准（晴 1.0 / 多云 0.55 / 雨 0.18）× 温度舒适度，22°C 最高，往两边掉</span>
-        </li>
-        <li>
-          <b>平均意愿</b>
-          <span>三个人各自打的分取平均</span>
-        </li>
-        <li>
-          <b>短板门</b> <i class="pill">关键</i>
-          <span>min(平均意愿, 预算充足度)。哪头短，哪头定生死——这是线性模型学不会的地方</span>
-        </li>
-        <li>
-          <b>意愿一致性</b>
-          <span>三个人的分歧越大，越难成行</span>
-        </li>
-      </ul>
-      <div class="note">
-        最后按算出的概率掷一次骰子，所以标签自带噪声。这条规则自己判自己的准确率只有
-        <strong id="ruleAcc">—</strong>，剩下的是掷骰子的锅。
-      </div>
-    </div>
+        <a class="cta" href="decision.html">
+          <span>进入决策器</span>
+          <span class="cta-icon" aria-hidden="true">
+            <svg viewBox="0 0 18 18" fill="none">
+              <path d="M3.5 9h10M9.5 4.8 13.7 9l-4.2 4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </a>
+      </section>
 
-    <div class="card data-card">
-      <div class="card-label">生成的样本<span class="hint" id="sampleHint">—</span></div>
-      <div class="tbl-tools">
-        <button class="tb-btn on" data-f="all">全部</button>
-        <button class="tb-btn" data-f="1">标「去」</button>
-        <button class="tb-btn" data-f="0">标「不去」</button>
-        <div class="tb-page">
-          <button class="tb-btn" id="samplePrev">‹</button>
-          <span class="mono" id="samplePage">1</span>
-          <button class="tb-btn" id="sampleNext">›</button>
+      <aside class="process" aria-labelledby="process-title">
+        <svg class="process-net" viewBox="0 0 420 420" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="1.2">
+            <path d="M58 120 L206 76 M58 120 L206 156 M58 120 L206 236 M58 120 L206 316"/>
+            <path d="M58 210 L206 76 M58 210 L206 156 M58 210 L206 236 M58 210 L206 316"/>
+            <path d="M58 300 L206 76 M58 300 L206 156 M58 300 L206 236 M58 300 L206 316"/>
+            <path d="M206 76 L356 196 M206 156 L356 196 M206 236 L356 196 M206 316 L356 196"/>
+          </g>
+          <g fill="currentColor">
+            <circle cx="58" cy="120" r="8"/>
+            <circle cx="58" cy="210" r="8"/>
+            <circle cx="58" cy="300" r="8"/>
+            <circle cx="206" cy="76" r="8"/>
+            <circle cx="206" cy="156" r="8"/>
+            <circle cx="206" cy="236" r="8"/>
+            <circle cx="206" cy="316" r="8"/>
+            <circle cx="356" cy="196" r="11"/>
+          </g>
+        </svg>
+
+        <div class="process-head">
+          <p class="process-kicker">决策流程</p>
+          <h2 class="process-title" id="process-title">三步得出结论</h2>
         </div>
-      </div>
-      <div class="table-wrap">
-        <table class="tbl" id="sampleTable">
-          <thead>
-            <tr><th>天气</th><th>气温</th><th>小林</th><th>阿May</th><th>老王</th><th>预算比</th><th>规则</th><th>标签</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div class="stat-row" id="dataStats">
-        <div><b id="statTotal">—</b><span>样本总数</span></div>
-        <div><b id="statTrain">—</b><span>训练集</span></div>
-        <div><b id="statTest">—</b><span>测试集</span></div>
-        <div><b id="statPos">—</b><span>「去」占比</span></div>
-      </div>
-    </div>
+
+        <ol class="steps">
+          <li class="step">
+            <span class="step-no" aria-hidden="true">01</span>
+            <div class="step-body">
+              <h3>调参数</h3>
+              <p>拖动五人的意愿和钱，切换天气，定下人均花销。</p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-no" aria-hidden="true">02</span>
+            <div class="step-body">
+              <h3>MLP 计算</h3>
+              <p>15 维输入进入训练好的多层感知机，逐层加权，<span class="nb">算出</span>一个出门概率。</p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-no" aria-hidden="true">03</span>
+            <div class="step-body">
+              <h3>看结论</h3>
+              <p>概率 ≥ 0.5 显示「出门」，否则显示「不出门」。</p>
+            </div>
+          </li>
+        </ol>
+
+        <p class="process-meta">
+          <span><b>15</b> 维输入</span>
+          <i aria-hidden="true"></i>
+          <span><b>2</b> 层隐藏层</span>
+          <i aria-hidden="true"></i>
+          <span><b>1</b> 个出门概率</span>
+        </p>
+      </aside>
+    </main>
   </div>
-</section>
-
-<section id="net">
-  <div class="sec-head">
-    <span class="num">02</span>
-    <h2>八个数进，一个数出</h2>
-  </div>
-  <p class="sec-lead">
-    8 → 6 → 4 → 1。全部 87 个参数都在这张图上，没有黑箱可藏。
-    输入层标着今天的真实数值，隐藏层的每个点带一个编号，线越粗越亮权重越大。
-    <b>悬停任意节点看它在看什么，点一下把它钉住。</b>
-  </p>
-
-  <div class="card net-card">
-    <div class="net-toolbar">
-      <div class="legend">
-        <span class="lg"><i class="ln pos"></i>正权重 · 推向「去」</span>
-        <span class="lg"><i class="ln neg"></i>负权重 · 推向「不去」</span>
-        <span class="lg"><i class="node-swatch"></i>越亮 = 激活越强</span>
-        <span class="lg"><i class="ln thick"></i>越粗 = 权重越大</span>
-      </div>
-      <div class="net-tools">
-        <label class="chk"><input type="checkbox" id="showAllEdges"><span>显示全部 76 条连线</span></label>
-        <div class="net-status" id="netStatus">尚未训练 · 权重是随机的</div>
-      </div>
-    </div>
-
-    <div class="net-guide">
-      <b>怎么读</b>
-      <span>从左往右：前八个点是今天的八个事实，中间两层是网络自己发明的中间概念，最后一个点把它压成 0–1 的概率。</span>
-      <span>中间两层的点带编号（每层从上往下数），点开来能看到它在看谁、把它关掉会掉多少。</span>
-      <span>弱连线默认隐去，只留看得出方向的骨架。</span>
-    </div>
-
-    <div id="bigNet" class="net-host"></div>
-    <div class="net-swipe">← 左右滑动可以看完整网络 →</div>
-    <div id="nodeInfo" class="node-detail"></div>
-  </div>
-</section>
-
-<section id="train">
-  <div class="sec-head">
-    <span class="num">03</span>
-    <h2>训练就是不停认错</h2>
-  </div>
-  <p class="sec-lead">
-    每一轮把 960 个样本全过一遍：前向算出预测，和标签比对得到损失，反向传播把责任分回
-    87 个参数，Adam 再推着它们挪一小步。整个过程跑在你浏览器的 CPU 上，没有后端，没有库。
-  </p>
-
-  <div class="card train-card">
-    <div class="train-controls">
-      <button id="btnPlay" class="btn primary">开始训练</button>
-      <button id="btnStep" class="btn">单步一轮</button>
-      <button id="btnFast" class="btn">直接跑完</button>
-      <button id="btnReset" class="btn ghost">重置权重</button>
-      <div class="spacer"></div>
-      <div class="lr-box"><label>学习率</label><span class="mono" id="lrVal">0.010</span></div>
-    </div>
-
-    <div class="train-grid">
-      <div class="chart-wrap">
-        <canvas id="lossCanvas"></canvas>
-        <div class="chart-legend">
-          <span><i class="ln train"></i>训练损失</span>
-          <span><i class="ln test"></i>测试损失</span>
-        </div>
-      </div>
-      <div class="train-stats">
-        <div class="stat"><span>已训练轮次</span><b id="statStep" class="mono">0</b></div>
-        <div class="stat"><span>训练损失</span><b id="statLoss" class="mono">0.693</b></div>
-        <div class="stat"><span>测试损失</span><b id="statTestLoss" class="mono">—</b></div>
-        <div class="stat"><span>测试准确率</span><b id="statAcc" class="mono">—</b></div>
-        <div class="train-hint" id="trainHint">点「开始训练」，看损失怎么跌下去。</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="sim">
-  <div class="sec-head">
-    <span class="num">04</span>
-    <h2>你来调，它来说</h2>
-  </div>
-  <p class="sec-lead">
-    把今天的处境调成你想要的样子。右边的小网络会实时跑一次前向传播——
-    亮起来的是被激活的神经元，你看到的每个数字都是刚刚算出来的。
-  </p>
-
-  <div class="sim-grid">
-    <div class="card sim-panel">
-      <div class="card-label">今天的处境</div>
-
-      <div class="ctrl-group">
-        <div class="ctrl-title">三个人的意愿</div>
-        <div class="slider-row"><label><span class="avatar a1 xs">林</span>小林</label><input type="range" id="w0" min="0" max="100" value="85"><output class="mono" id="w0v">85</output></div>
-        <div class="slider-row"><label><span class="avatar a2 xs">M</span>阿May</label><input type="range" id="w1" min="0" max="100" value="40"><output class="mono" id="w1v">40</output></div>
-        <div class="slider-row"><label><span class="avatar a3 xs">王</span>老王</label><input type="range" id="w2" min="0" max="100" value="30"><output class="mono" id="w2v">30</output></div>
-      </div>
-
-      <div class="ctrl-group">
-        <div class="ctrl-title">天气</div>
-        <div class="wx-picker" id="wxPicker">
-          <button class="wx-btn active" data-wx="0">晴</button>
-          <button class="wx-btn" data-wx="1">多云</button>
-          <button class="wx-btn" data-wx="2">雨</button>
-        </div>
-        <div class="slider-row"><label>气温</label><input type="range" id="temp" min="-5" max="38" value="27"><output class="mono" id="tempv">27°</output></div>
-      </div>
-
-      <div class="ctrl-group">
-        <div class="ctrl-title">钱包</div>
-        <div class="slider-row"><label>手头可花</label><input type="range" id="avail" min="0" max="600" step="10" value="200"><output class="mono" id="availv">¥200</output></div>
-        <div class="slider-row"><label>今天大概要花</label><input type="range" id="cost" min="80" max="320" step="10" value="220"><output class="mono" id="costv">¥220</output></div>
-        <div class="ratio-line">预算充足度 <b class="mono" id="ratioVal">0.91</b></div>
-      </div>
-    </div>
-
-    <div class="card sim-out">
-      <div class="card-label">网络此刻的判断</div>
-      <div class="verdict" id="outProb">—</div>
-      <div class="verdict-word" id="outVerdict">等着看</div>
-      <div class="prob-bar"><i id="probFill"></i></div>
-      <div class="prob-scale"><span>不去</span><span>0.5</span><span>去</span></div>
-      <div class="attrib-label">每一项各自推了多少</div>
-      <div class="attrib" id="attrib"></div>
-    </div>
-
-    <div class="card sim-net">
-      <div class="card-label">一次前向传播</div>
-      <div id="miniNet" class="net-host mini"></div>
-    </div>
-  </div>
-</section>
-
-<section id="prove">
-  <div class="sec-head">
-    <span class="num">05</span>
-    <h2>它到底学会了什么</h2>
-  </div>
-  <p class="sec-lead">
-    把网络的决策边界和真实规则的边界画在同一张图上——两条线贴得越近，说明它学得越像人。
-    这张图横轴是三个人的平均意愿，纵轴是气温，其余条件固定为你刚才在上面的设定。
-  </p>
-
-  <div class="prove-grid">
-    <div class="card heat-card">
-      <div class="card-label">决策边界 <span class="hint">横轴 意愿 · 纵轴 气温</span></div>
-      <canvas id="heatCanvas"></canvas>
-      <div class="chart-legend">
-        <span><i class="ln netc"></i>网络的 0.5 等值线</span>
-        <span><i class="ln rulec-dash"></i>规则的 0.5 等值线</span>
-      </div>
-      <div class="score-note" id="heatNote">网络还是随机的，这条边界现在毫无意义——训练后再回来看。</div>
-    </div>
-
-    <div class="card score-card">
-      <div class="card-label">成绩单</div>
-      <div class="score-list">
-        <div class="score-row"><span>网络（8-6-4-1）</span><b class="mono" id="scoreNet">训练后可查看</b></div>
-        <div class="score-row dim"><span>单层线性模型</span><b class="mono" id="scoreLin">—</b></div>
-        <div class="score-row dim"><span>规则自己的上限</span><b class="mono" id="scoreRule">—</b></div>
-      </div>
-      <div class="score-note" id="scoreNote">同一批数据、同一套训练流程，只换网络结构。</div>
-
-      <div class="card-label mt">混淆矩阵<span class="hint">测试集 240 条</span></div>
-      <div class="confusion" id="confusion"></div>
-
-      <div class="agree-line">
-        <span>与规则判定的一致率</span><b class="mono" id="agreeRate">—</b>
-      </div>
-    </div>
-  </div>
-
-  <div class="close-card">
-    <h3>所以，这件事说到底</h3>
-    <p>
-      网络没有背下规则，它用 87 个参数去逼近一条它看不见的边界。它能做到九成左右，
-      剩下的差距来自标签本身的随机性——同一天同样的条件，人也可能做出不同选择。
-    </p>
-    <p>
-      真正让它比线性模型强的，是那层隐藏层学到的东西：<b>「天气好」不是单独一项加分，
-      它得跟气温一起看；「想去」和「有钱」不是各加一半，是取更短的那一头。</b>
-      这种「一起看」的能力，就是多层的全部意义。
-    </p>
-  </div>
-</section>
-
-<section id="gradcheck">
-  <div class="sec-head">
-    <span class="num">06</span>
-    <h2>反向传播算得对吗</h2>
-  </div>
-  <p class="sec-lead">
-    上面所有训练都建立在一个假设上：手写的那套反向传播算出来的梯度是对的。
-    这个假设不能靠"看起来收敛了"来证明——收敛也可能是在错的方向上慢慢挪。
-    真正的检验只有一种：拿解析梯度去和数值梯度比。
-  </p>
-
-  <div class="card gv-card">
-    <div class="card-label">中心差分 vs 解析梯度<span class="hint">同一批 200 条样本 · 同一组权重</span></div>
-    <p class="gv-explain">
-      数值梯度用 <code>∂L/∂w ≈ (L(w+ε) − L(w−ε)) / 2ε</code> 硬算，ε = 1e-4，完全不碰反向传播的代码；
-      解析梯度取自手写的链式法则。两者都对，才算真的对。
-    </p>
-    <div class="gv-table-wrap">
-      <table class="gv-table" id="gvTable"></table>
-    </div>
-    <div class="gv-actions">
-      <button class="gv-btn" id="gvRerun">换一组权重重算</button>
-      <span class="gv-verdict" id="gvVerdict">—</span>
-    </div>
-    <p class="gv-foot">
-      相对误差定义为 <code>|解析 − 数值| / (|解析| + |数值|)</code>。浮点误差的量级在 1e-7 左右，
-      所以 1e-5 以下就可以认为两种算法给出的是同一个梯度。
-    </p>
-  </div>
-</section>
-
-<footer>
-  <span>87 个参数 · 960 条样本 · 纯前端 · 无第三方库</span>
-  <span>数据由固定随机种子生成，刷新后结果一致</span>
-  <span>梯度检验：解析梯度 vs 中心差分</span>
-</footer>
-
-</main>
-
-<script src="js/data.js"></script>
-<script src="js/mlp.js"></script>
-<script src="js/viz.js"></script>
-<script src="js/app.js"></script>
 </body>
 </html>
