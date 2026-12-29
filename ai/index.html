@@ -4,123 +4,58 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>我和我的AI们 · 首页</title>
-<meta name="description" content="我和我的AI们 —— 我怎么用五个 AI 智能体，以及我和它们怎么协作。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234F46E5'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23fff'/%3E%3C/svg%3E">
-<script>document.documentElement.classList.add('js');</script>
+<meta name="description" content="我和我的AI们 —— 一个普通人和五个 AI 智能体的协作档案。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241a44'/%3E%3Cpath d='M16 30 L18 14 L30 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Cpath d='M48 30 L46 14 L34 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Ccircle cx='32' cy='38' r='15' fill='%231d1533'/%3E%3Ccircle cx='26' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3Ccircle cx='38' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('px-nav'))document.documentElement.classList.add('px-arrive');}catch(e){}</script>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/home.css">
 </head>
-<body class="home">
-
-<nav class="pillnav" aria-label="主导航">
-  <a class="brand" href="index.html" aria-current="page"><i></i><span>我和我的AI们</span></a>
-  <span class="rule"></span>
-  <a class="nav-item active" href="index.html"><span>首页</span></a>
-  <a class="nav-item" href="agents.html"><span>AI 名册</span></a>
-  <a class="nav-item" href="showcase.html"><span>使用情况</span></a>
-</nav>
+<body class="is-light home">
 
 <main class="home-stage">
+  <canvas id="ripple" aria-hidden="true"></canvas>
+  <div class="home-art" aria-hidden="true"></div>
+  <div class="home-tint" aria-hidden="true"></div>
 
-  <section class="bento-hero" aria-label="协作回路">
-    <div class="tile t-hero reveal">
-      <div class="eyebrow">我 × 5 个 AI Agent · 2026</div>
-      <h1 class="display">方向我定，活儿它干，<br><em>对不对我说了算。</em></h1>
-      <p class="lead">五个脾性各异的智能体在这里上班：有人把想法做出来，有人把代码写稳，有人把文献读懂。方向、判断和验收归我，方案、实现和体力活归它们——所有事都走同一条回路。</p>
-      <ol class="loopline">
-        <li><span class="who me">我</span>定方向 · 拆题</li>
-        <li><span class="who ai">AI</span>出稿 · 实现</li>
-        <li><span class="who me">我</span>挑错 · 验收</li>
-        <li><span class="who both">一起</span>返工 · 定稿</li>
-      </ol>
-      <div class="hero-cta">
-        <a class="btn primary" href="showcase.html">看三条协作流
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <a class="btn" href="agents.html">认识这五个 Agent</a>
-      </div>
+  <header class="home-head">
+    <div class="brand-block">
+      <div class="eyebrow reveal">AI Agent Archive &nbsp;·&nbsp; 2026</div>
+      <h1 class="display reveal d1">我和我的<span class="ai-mark">AI</span>们</h1>
+      <p class="tagline reveal d2">一个普通人 × 五个 AI 的协作现场。</p>
+    </div>
+  </header>
+
+  <nav class="pillnav" aria-label="主导航">
+    <a class="brand" href="index.html" aria-current="page"><i></i><span>我和我的AI们</span></a>
+    <span class="rule"></span>
+    <a class="nav-item" href="agents.html"><span>AI 名册</span></a>
+    <a class="nav-item" href="showcase.html"><span>使用情况</span></a>
+  </nav>
+
+  <footer class="home-foot">
+    <div class="intro reveal d2">
+      <p>
+        这是我的 AI 协作日志。五个脾性各异的智能体在这里上班：有人把想法做出来，有人把代码写稳，
+        有人把文献读懂。方向、判断和验收归我，方案、实现和体力活归它们——它们偶尔掉链子，
+        也常常给出让我愣住的答案。一个人配一队 AI，干出了小团队的活。
+      </p>
+      <a class="intro-link" href="agents.html">
+        认识它们
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
     </div>
 
-    <aside class="tile t-ratio reveal d1" aria-label="协作配比">
-      <div class="k">协作配比 · WHO DOES THE WORK</div>
-      <div class="ratio-nums">
-        <div class="rn me"><b>85<small>%</small></b><span>我 · 想清楚 / 验收 / 返工</span></div>
-        <div class="rn ai"><b>15<small>%</small></b><span>AI · 生成</span></div>
-      </div>
-      <div class="ratio-bar" aria-hidden="true"><i class="seg me"></i><i class="seg ai"></i></div>
-      <p class="ratio-note">动手生成只占一成半。大纲、素材、逐屏验收和一轮轮返工，八成时间都在我这边。它做得快，但拿主意的人是我。</p>
-    </aside>
-  </section>
-
-  <section class="bento-agents" aria-label="五个 Agent">
-    <a class="tile t-agent reveal" href="agents.html">
-      <div class="media"><img src="assets/img/agent-codex.png" alt="Codex 的角色形象：蓝色像素风小机器人"></div>
-      <span class="k">01 · CODE DEVELOPER</span>
-      <b>Codex</b>
-      <p>啃硬骨头、写代码、调试和自动化。</p>
-    </a>
-    <a class="tile t-agent reveal d1" href="agents.html">
-      <div class="media"><img src="assets/img/agent-kimi.webp" alt="Kimi 的角色形象：银白长发的少女"></div>
-      <span class="k">02 · STEADY OPERATOR</span>
-      <b>Kimi</b>
-      <p>发挥稳定，长文本和电脑操控都在线。</p>
-    </a>
-    <a class="tile t-agent reveal d2" href="agents.html">
-      <div class="media"><img src="assets/img/agent-workbuddy.webp" alt="WorkBuddy 的角色形象：穿猫耳连帽衫的银发少女"></div>
-      <span class="k">03 · DESIGNER · BUILDER</span>
-      <b>WorkBuddy</b>
-      <p>把脑子里的想法直接变成能看、能点的东西。</p>
-    </a>
-    <a class="tile t-agent reveal d2" href="agents.html">
-      <div class="media"><img src="assets/img/agent-deepseek.webp" alt="DeepSeek 的角色形象：蓝发女仆装少女"></div>
-      <span class="k">04 · BUDGET WORKHORSE</span>
-      <b>DeepSeek</b>
-      <p>便宜的批量试错主力，稳定性看运气。</p>
-    </a>
-    <a class="tile t-agent reveal d3" href="agents.html">
-      <div class="media logo"><img src="assets/img/agent-diffmind.png" alt="DiffMind 的标志"></div>
-      <span class="k">05 · LITERATURE TUTOR</span>
-      <b>DiffMind</b>
-      <p>找文献、拆结构，像老师一样陪我读。</p>
-    </a>
-  </section>
-
-  <section class="bento-flows" aria-label="三条协作流">
-    <a class="tile t-flow reveal" href="work-dev.html">
-      <span class="k">01 · BUILD</span>
-      <h2>网站开发<small>PPT 设计 · PDF 美化</small></h2>
-      <p>我出想法、素材和验收标准，WorkBuddy 把方案做成页面，Codex 和 Kimi 把代码写稳、把坑找出来。</p>
-      <div class="rolebar"><span><b class="who me">我</b>大纲 · 素材 · 验收</span><span><b class="who ai">AI</b>方案 · 页面 · 调试</span></div>
-    </a>
-    <a class="tile t-flow reveal d1" href="work-reading.html">
-      <span class="k">02 · READ</span>
-      <h2>文献伴读<small>检索 · 精读 · 综述</small></h2>
-      <p>我指方向、做判断、写笔记；DiffMind 找文献、理结构，再像老师一样陪我一句一句读下去。</p>
-      <div class="rolebar"><span><b class="who me">我</b>定题 · 核验 · 成稿</span><span><b class="who ai">AI</b>检索 · 拆解 · 讲解</span></div>
-    </a>
-    <a class="tile t-flow reveal d2" href="work-code.html">
-      <span class="k">03 · CODE</span>
-      <h2>代码学习<small>课程作业 · 调试 · 讲解</small></h2>
-      <p>我先写初版，Codex 补位、调试、拆解逻辑；听完讲解，必须由我复述并重写一遍。</p>
-      <div class="rolebar"><span><b class="who me">我</b>初版 · 复述 · 重写</span><span><b class="who ai">AI</b>补位 · 调试 · 讲解</span></div>
-    </a>
-  </section>
-
-  <section class="tile t-rule reveal" aria-label="我不外包的事">
-    <span class="k">我不外包的一件事</span>
-    <p>判断“这个结论靠不靠谱”。前面所有事都能外包，只有这一件不行——<b>模型给出的答案越流畅，越像已经替你想过了</b>，其实只是替你把话说完了。</p>
-  </section>
-
+    <div class="foot-meta reveal d3">
+      <span class="mono"><i class="live"></i>5 AGENTS ONLINE</span>
+      <span class="mono">LAST SYNC · 2026.12</span>
+    </div>
+  </footer>
 </main>
 
-<footer class="foot wrap">
-  <div>
-    <div class="f-mono">我和我的AI们 · 2026</div>
-    <p>一个人配一队 AI，干出了小团队的活。它们偶尔掉链子，也常常给出让我愣住的答案。</p>
-  </div>
-  <span class="mono">5 AGENTS · 3 FLOWS · 1 RULE</span>
-</footer>
+<div class="grain" aria-hidden="true"></div>
 
+<script src="assets/hero-texture.js"></script>
 <script src="js/app.js"></script>
+<script src="js/ripple.js"></script>
 </body>
 </html>

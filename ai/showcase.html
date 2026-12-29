@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>使用情况 · 我和我的AI们</title>
 <meta name="description" content="三条与 AI 协作的工作流：网站开发、文献伴读、代码学习——我负责什么，AI 负责什么，我怎么验收。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234F46E5'/%3E%3Ccircle cx='32' cy='32' r='13' fill='%23fff'/%3E%3C/svg%3E">
-<script>document.documentElement.classList.add('js');</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241a44'/%3E%3Cpath d='M16 30 L18 14 L30 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Cpath d='M48 30 L46 14 L34 22 Z' fill='%231d1533' stroke='%23a99bff' stroke-width='2'/%3E%3Ccircle cx='32' cy='38' r='15' fill='%231d1533'/%3E%3Ccircle cx='26' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3Ccircle cx='38' cy='36' r='4.4' fill='%23f6e9c8'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');try{if(sessionStorage.getItem('px-nav'))document.documentElement.classList.add('px-arrive');}catch(e){}</script>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/showcase.css">
 </head>
 <body class="showcase-page">
+
+<div class="sc-bg" aria-hidden="true"></div>
+<div class="sc-veil" aria-hidden="true"></div>
 
 <nav class="pillnav" aria-label="主导航">
   <a class="brand" href="index.html"><i></i><span>我和我的AI们</span></a>
@@ -20,69 +23,114 @@
   <a class="nav-item active" href="showcase.html"><span>使用情况</span></a>
 </nav>
 
-<main class="sc-main wrap">
-  <header class="sc-head">
-    <div class="eyebrow reveal">使用情况 · 3 条协作流</div>
-    <h1 class="display reveal d1">同一个我，<br><em>三种和 AI 配合的方式</em></h1>
-    <p class="lead reveal d2">规则只有一条：方向我定，验收我签。每一页只讲清三件事——我出什么，AI 做什么，我怎么验收。</p>
-  </header>
+<main class="sc-main page-enter">
 
-  <section class="flows" aria-label="三条协作流">
-    <a class="tile flow reveal" id="site" href="work-dev.html">
-      <div class="flow-top"><span class="k">01 · BUILD</span><span class="mono">网站 · PPT · PDF</span></div>
-      <h2>网站开发<span>PPT 设计 · PDF 美化</span></h2>
-      <p>我出想法、素材和验收标准，WorkBuddy 把方案做成页面，Codex 和 Kimi 把代码写稳、把坑找出来。</p>
-      <div class="steps">
-        <div class="step"><span class="who me">我</span>大纲 · 素材 · 验收标准</div>
-        <div class="step"><span class="who ai">AI</span>方案 · 页面 · 调试</div>
-        <div class="step"><span class="who me">我</span>逐屏走查，不对味就打回</div>
-      </div>
-      <span class="flow-go">进入协作记录 →</span>
-    </a>
+  <aside class="sc-side">
+    <div class="side-label">
+      <span class="eyebrow">CONTENTS</span>
+      <span class="mono side-count">03 ENTRIES</span>
+    </div>
 
-    <a class="tile flow reveal d1" id="read" href="work-reading.html">
-      <div class="flow-top"><span class="k">02 · READ</span><span class="mono">检索 · 精读 · 综述</span></div>
-      <h2>文献伴读<span>检索 · 精读 · 综述</span></h2>
-      <p>我指方向、做判断、写笔记；DiffMind 找文献、理结构，再像老师一样陪我一句一句读下去。</p>
-      <div class="steps">
-        <div class="step"><span class="who me">我</span>定题 · 核验 · 成稿</div>
-        <div class="step"><span class="who ai">AI</span>检索 · 拆解 · 讲解</div>
-        <div class="step"><span class="who me">我</span>回原文核对每一个数字</div>
-      </div>
-      <span class="flow-go">进入协作记录 →</span>
-    </a>
+    <nav class="line-side" id="lineSide" aria-label="使用情况目录">
+      <a class="ls-item is-active" href="#site" data-target="0">
+        <span class="ls-idx mono">01</span>
+        <span class="ls-text">网站开发 · PPT · PDF</span>
+        <span class="ls-marker"></span>
+      </a>
+      <a class="ls-item" href="#read" data-target="1">
+        <span class="ls-idx mono">02</span>
+        <span class="ls-text">文献伴读</span>
+        <span class="ls-marker"></span>
+      </a>
+      <a class="ls-item" href="#code" data-target="2">
+        <span class="ls-idx mono">03</span>
+        <span class="ls-text">代码学习与开发</span>
+        <span class="ls-marker"></span>
+      </a>
+    </nav>
 
-    <a class="tile flow reveal d2" id="code" href="work-code.html">
-      <div class="flow-top"><span class="k">03 · CODE</span><span class="mono">作业 · 调试 · 讲解</span></div>
-      <h2>代码学习<span>课程作业 · 调试 · 讲解</span></h2>
-      <p>我先写初版，Codex 补位、调试、拆解逻辑；听完讲解，必须由我复述并重写一遍。</p>
-      <div class="steps">
-        <div class="step"><span class="who me">我</span>初版 · 复述 · 重写</div>
-        <div class="step"><span class="who ai">AI</span>补位 · 调试 · 讲解</div>
-        <div class="step"><span class="who me">我</span>关掉对话，自己讲一遍</div>
+    <p class="side-note">
+      三条协作流：每一页只讲清三件事——我出什么，AI 做什么，我怎么验收。
+    </p>
+
+    <div class="side-foot mono">
+      <span>SCROLL / DRAG</span>
+      <span>点击卡片进入</span>
+    </div>
+  </aside>
+
+  <section class="sc-stage">
+    <header class="stage-head">
+      <h1 class="display">三条<br>协作流</h1>
+      <p class="stage-sub">同一个我，三种和 AI 配合的方式。规则只有一条：方向我定，验收我签。</p>
+    </header>
+
+    <div class="ring-area">
+      <div class="ring" id="ring">
+
+        <a class="ring-card" href="work-dev.html" data-i="0" style="--c:#6f5cf0;--c2:#a99bff">
+          <div class="rc-glow"></div>
+          <div class="rc-top">
+            <span class="rc-idx mono">01</span>
+            <span class="rc-kind mono">BUILD</span>
+          </div>
+          <h2>网站开发<span>PPT 设计 · PDF 美化</span></h2>
+          <p>我出想法、素材和验收标准，WorkBuddy 把方案做成页面，Codex 和 Kimi 把代码写稳、把坑找出来。</p>
+          <div class="rc-rolebar"><span><b>我</b>大纲 · 素材 · 验收</span><span><b>AI</b>方案 · 页面 · 调试</span></div>
+          <div class="rc-go">进入协作记录
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </div>
+        </a>
+
+        <a class="ring-card" href="work-reading.html" data-i="1" style="--c:#1f9d86;--c2:#4fd6b6">
+          <div class="rc-glow"></div>
+          <div class="rc-top">
+            <span class="rc-idx mono">02</span>
+            <span class="rc-kind mono">READ</span>
+          </div>
+          <h2>文献伴读<span>检索 · 精读 · 综述</span></h2>
+          <p>我指方向、做判断、写笔记；DiffMind 找文献、理结构，再像老师一样陪我一句一句读下去。</p>
+          <div class="rc-rolebar"><span><b>我</b>定题 · 核验 · 成稿</span><span><b>AI</b>检索 · 拆解 · 讲解</span></div>
+          <div class="rc-go">进入协作记录
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </div>
+        </a>
+
+        <a class="ring-card" href="work-code.html" data-i="2" style="--c:#3a6ef0;--c2:#7ea6ff">
+          <div class="rc-glow"></div>
+          <div class="rc-top">
+            <span class="rc-idx mono">03</span>
+            <span class="rc-kind mono">CODE</span>
+          </div>
+          <h2>代码学习<span>课程作业 · 调试 · 讲解</span></h2>
+          <p>我先写初版，Codex 补位、调试、拆解逻辑；听完讲解，必须由我复述并重写一遍。</p>
+          <div class="rc-rolebar"><span><b>我</b>初版 · 复述 · 重写</span><span><b>AI</b>补位 · 调试 · 讲解</span></div>
+          <div class="rc-go">进入协作记录
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </div>
+        </a>
+
       </div>
-      <span class="flow-go">进入协作记录 →</span>
-    </a>
+
+      </div>
+
+    <div class="ring-ctrl">
+        <button class="rc-btn" id="prev" aria-label="上一个"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="ring-dots" id="dots"><i class="on"></i><i></i><i></i></div>
+        <button class="rc-btn" id="next" aria-label="下一个"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+
+    <footer class="stage-foot mono">
+      <span>03 条协作流 · 2026</span>
+      <span>拖拽 / 滚轮切换 · 点击卡片进入协作记录</span>
+    </footer>
   </section>
 
-  <section class="tile sc-rule reveal" aria-label="三条流共用的规矩">
-    <span class="k">三条流共用的规矩</span>
-    <ol>
-      <li><b>先想清楚再开口</b>大纲和每页那句话没写死，不让 AI 先动手。结构错了，做得越快返工越大。</li>
-      <li><b>每一版都过我这一关</b>逐项走查，不靠“看起来差不多”。</li>
-      <li><b>不对味就打回</b>AI 做得快不是留下它的理由，改到我自己愿意发给别人看为止。</li>
-    </ol>
-  </section>
 </main>
 
-<footer class="foot wrap">
-  <div>
-    <div class="f-mono">我和我的AI们 · 使用情况</div>
-    <p>五个 Agent，三条协作流，一个人。</p>
-  </div>
-  <a class="btn" href="agents.html">回到 AI 名册</a>
-</footer>
-
+<div class="grain" aria-hidden="true"></div>
 <script src="js/app.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/ring.js"></script>
 </body>
 </html>
