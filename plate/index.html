@@ -7,21 +7,19 @@
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body class="home">
-<nav class="nav">
+<div class="shell">
+<aside class="side">
   <div class="brand">雨雪天车牌识别<small>课程项目</small></div>
+  <nav class="nav">
 <a href="index.html" class="on">首页</a><a href="workbench.html">工作台</a><a href="method.html">方法</a><a href="experiments.html">实验</a><a href="failures.html">失败墙</a><a href="appendix.html">附录</a>
-  <div class="spacer"></div>
-</nav>
+  </nav>
+</aside>
+<div class="content">
 <main>
-<section class="hero">
-  <div class="backdrop" role="presentation"></div>
-  <div class="veil" role="presentation"></div>
-  <div class="stage">
-    <img src="assets/img/hero-bg.jpg" alt="红绿灯与摄像头下行驶的红色小汽车（示意插画）">
-    <h1>这个项目做的不是<br>“让识别器更准”，<br>而是<em>让机器知道哪些图<br>不该自己放行</em>。</h1>
-    <p class="quote">在雨雪天里进行车牌识别时，若采用三个视角进行识别并看3个视角的置信度最终得出答案的方式，识别器往往容易出错。本项目作业采用若三视角答案不一致时自动转人工识别的方式，虽然它并不比&quot;只看置信度&quot;更准，但能换来放行部分错误减少。</p>
-  </div>
-</section>
+<header class="page-head home-head">
+  <h1>这个项目做的不是“让识别器更准”，<br>而是<em>让机器知道哪些图不该自己放行</em>。</h1>
+  <p class="quote">在雨雪天里进行车牌识别时，若采用三个视角进行识别并看3个视角的置信度最终得出答案的方式，识别器往往容易出错。本项目作业采用若三视角答案不一致时自动转人工识别的方式，虽然它并不比&quot;只看置信度&quot;更准，但能换来放行部分错误减少。</p>
+</header>
 <section class="home-body" aria-label="关键数字与边界">
   <div class="home-panel">
     <div class="home-numbers">
@@ -42,11 +40,16 @@
     </div>
   </div>
 </section>
+<figure class="fig home-fig">
+  <img src="assets/img/hero-bg.jpg" alt="红绿灯与摄像头下行驶的红色小汽车（示意插画）">
+</figure>
 <div class="home-apx">
 <div class="apx-links">附录：<a href="appendix.html#a1">A1 数字来源对照</a> · <a href="appendix.html#a3">A3 预注册判定原文与冻结记录</a></div>
 </div>
 </main>
-<footer class="foot">识别权重为 RapidOCR 自带现成模型（<span class="num">ch_PP-OCRv3_rec_infer.onnx</span>），本项目不训练、不改权重。页面数字由 <span class="num">src/build_site_pages.py</span> 从 <span class="num">site/assets/data.js</span> 生成，与 <span class="num">data/eval</span> 同源。</footer>
+<footer class="foot">识别权重为 RapidOCR 自带现成模型（<span class="num">ch_PP-OCRv3_rec_infer.onnx</span>），本项目不训练、不改权重。</footer>
+</div>
+</div>
 
 </body>
 </html>

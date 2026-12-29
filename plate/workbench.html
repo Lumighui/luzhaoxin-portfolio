@@ -6,12 +6,15 @@
 <title>工作台：三视角分歧转人工</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body class="">
-<nav class="nav">
+<body class="wb">
+<div class="shell">
+<aside class="side">
   <div class="brand">雨雪天车牌识别<small>课程项目</small></div>
+  <nav class="nav">
 <a href="index.html">首页</a><a href="workbench.html" class="on">工作台</a><a href="method.html">方法</a><a href="experiments.html">实验</a><a href="failures.html">失败墙</a><a href="appendix.html">附录</a>
-  <div class="spacer"></div>
-</nav>
+  </nav>
+</aside>
+<div class="content">
 <div class="claim">三视角答案不一致 → 转人工复核；雪 test 上放行集整牌错误率 <b class="num">4.47% → 1.32%</b>，但不比只看置信度更准；合成雨会骗人。</div>
 <main>
 <header class="page-head">
@@ -83,7 +86,9 @@
 </section>
 <div class="apx-links">附录：<a href="appendix.html#e1">E1 素材库构成与类别分布</a> · <a href="appendix.html#e2">E2 dev 侧各做法完整数值</a> · <a href="appendix.html#c3">C3 规则与口径定义</a></div>
 </main>
-<footer class="foot">识别权重为 RapidOCR 自带现成模型（<span class="num">ch_PP-OCRv3_rec_infer.onnx</span>），本项目不训练、不改权重。页面数字由 <span class="num">src/build_site_pages.py</span> 从 <span class="num">site/assets/data.js</span> 生成，与 <span class="num">data/eval</span> 同源。</footer>
+<footer class="foot">识别权重为 RapidOCR 自带现成模型（<span class="num">ch_PP-OCRv3_rec_infer.onnx</span>），本项目不训练、不改权重。</footer>
+</div>
+</div>
 <script src="assets/data.js"></script>
 <script src="assets/site.js"></script>
 
