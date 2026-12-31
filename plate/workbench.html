@@ -22,6 +22,14 @@
   <p class="notice">本页用 <b>dev</b>（方法选择阶段的数据，1042 张）；正式结论在 <a href="experiments.html">实验页</a>（test）。</p>
   <p class="terms">规则 D = 三视角答案不一致 → 转人工；S = 原图置信度低 → 转人工；R0 = 随机复核同样比例。把握分 = 识别器输出的置信度（0 ~ 1）。</p>
 </header>
+<section class="wb-src">
+  <div class="seg" role="group" aria-label="图片来源" data-src>
+    <button type="button" class="on" data-v="lib">素材库</button>
+    <button type="button" data-v="upload">本地上传</button>
+  </div>
+  <p class="fine" id="src-hint">素材库：回放 dev 逐图预测（点缩略图或拖进工作台）。</p>
+</section>
+<div id="src-lib">
 <section class="wb-top">
   <div class="card">
     <div class="card-h">素材库 <span class="muted">dev 1042 张 · 雪 757 / 真实雨 99 / 合成雨 186</span></div>
@@ -53,6 +61,32 @@
     <div id="single" class="single"></div>
   </div>
 </section>
+</div>
+<section class="card wb-upload" id="src-upload" hidden>
+  <div class="card-h">本地上传 <span class="muted">三视角识别：原图 / 中值3+CLAHE / 补边4px</span></div>
+  <div id="up-drop" class="dropzone up-drop" role="button" tabindex="0" aria-label="点击选择或拖入车牌图片">
+    <b>点击选择图片，或把图片拖到这里</b>
+    支持 JPG / JPEG / PNG / WEBP；请上传车牌裁剪图（项目现有输入就是裁剪图）
+  </div>
+  <input id="up-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+  <p id="up-err" class="up-err" role="alert" hidden></p>
+  <div id="up-stage" class="up-stage" hidden>
+    <div class="up-preview">
+      <img id="up-img" alt="已上传的车牌图片">
+      <div class="up-meta"><span id="up-name"></span><span id="up-size"></span></div>
+      <div class="bench-actions">
+        <button id="up-rerun" class="btn" type="button">重新识别</button>
+        <button id="up-reselect" class="btn" type="button">重新选择</button>
+        <button id="up-remove" class="btn" type="button">移除</button>
+      </div>
+    </div>
+    <div class="up-main">
+      <ol id="up-progress" class="up-progress" aria-live="polite"></ol>
+      <div id="up-views"></div>
+      <div id="up-final"></div>
+    </div>
+  </div>
+</section>
 <section class="card wb-batch">
   <div class="card-h">批量结果 <span class="muted" id="batch-scope"></span></div>
   <div class="stat-row" id="batch-stats"></div>
@@ -82,7 +116,7 @@
   </figure>
   <p class="fine">口径：单视角与仲裁按“该做法自己的答案”计放行集错误率；S 与 D 放行的是原图答案，R0 是随机复核同样比例。</p>
   <p class="fine">全部来自已有逐图预测，新增统计只在 dev 上算。</p>
-  <p class="fine">工作台是演示与复盘，回放已有预测，不处理上传新图，不产生新的 test 结论。</p>
+  <p class="fine">素材库是演示与复盘，回放已有预测；本地上传在你的浏览器里用同一个识别权重实时算三视角，不写回文件、不产生新的 test 结论。</p>
 </section>
 <div class="apx-links">附录：<a href="appendix.html#e1">E1 素材库构成与类别分布</a> · <a href="appendix.html#e2">E2 dev 侧各做法完整数值</a> · <a href="appendix.html#c3">C3 规则与口径定义</a></div>
 </main>
@@ -91,6 +125,7 @@
 </div>
 <script src="assets/data.js"></script>
 <script src="assets/site.js"></script>
-
+<script src="assets/nova.js"></script>
+<script type="module" src="assets/upload.js"></script>
 </body>
 </html>

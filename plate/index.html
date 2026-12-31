@@ -16,10 +16,31 @@
 </aside>
 <div class="content">
 <main>
+<section class="hero" aria-label="项目主张">
+  <div class="backdrop" role="presentation"></div>
+  <div class="stage">
+    <img src="assets/img/hero-lpr.jpg" alt="雨雪天路口监控画面：被检测框标出的轿车与车牌沪A 88215">
+    <p class="home-lead">这个项目做的不是<br>“让识别器更准”，<br>而是<em>让机器知道哪些图<br>不该自己放行</em>。</p>
+    <p class="quote">在雨雪天里进行车牌识别时，若采用三个视角进行识别并看3个视角的置信度最终得出答案的方式，识别器往往容易出错。本项目作业采用若三视角答案不一致时自动转人工识别的方式，虽然它并不比&quot;只看置信度&quot;更准，但能换来放行部分错误减少。</p>
+  </div>
+</section>
 <header class="page-head home-head">
-  <h1>这个项目做的不是“让识别器更准”，<br>而是<em>让机器知道哪些图不该自己放行</em>。</h1>
-  <p class="quote">在雨雪天里进行车牌识别时，若采用三个视角进行识别并看3个视角的置信度最终得出答案的方式，识别器往往容易出错。本项目作业采用若三视角答案不一致时自动转人工识别的方式，虽然它并不比&quot;只看置信度&quot;更准，但能换来放行部分错误减少。</p>
+  <p class="eyebrow">课程项目 · 雨雪天车牌识别</p>
+  <h1 class="hero-title"><span class="hl">车牌识别</span></h1>
+  <p class="hero-sub">三视角分歧 → 转人工复核</p>
 </header>
+<section class="home-flow" aria-label="核心流程">
+  <h2>核心流程</h2>
+  <ol class="flow">
+    <li><span class="step">01</span><b>三视角识别</b><span>原图 / 中值3+CLAHE / 补边4px</span></li>
+    <li><span class="step">02</span><b>三个答案一致</b><span>放行原图答案</span></li>
+    <li><span class="step">03</span><b>三个答案不一致</b><span>转人工复核，由人确认最终车牌</span></li>
+  </ol>
+  <div class="home-cta">
+    <a class="btn primary" href="workbench.html">进入工作台 →</a>
+    <span class="fine">工作台可选素材库图片，也可上传自己的车牌图片做三视角识别。</span>
+  </div>
+</section>
 <section class="home-body" aria-label="关键数字与边界">
   <div class="home-panel">
     <div class="home-numbers">
@@ -40,9 +61,6 @@
     </div>
   </div>
 </section>
-<figure class="fig home-fig">
-  <img src="assets/img/hero-bg.jpg" alt="红绿灯与摄像头下行驶的红色小汽车（示意插画）">
-</figure>
 <div class="home-apx">
 <div class="apx-links">附录：<a href="appendix.html#a1">A1 数字来源对照</a> · <a href="appendix.html#a3">A3 预注册判定原文与冻结记录</a></div>
 </div>
@@ -50,6 +68,6 @@
 <footer class="foot">识别权重为 RapidOCR 自带现成模型（<span class="num">ch_PP-OCRv3_rec_infer.onnx</span>），本项目不训练、不改权重。</footer>
 </div>
 </div>
-
+<script src="assets/nova.js"></script>
 </body>
 </html>

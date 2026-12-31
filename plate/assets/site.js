@@ -218,7 +218,7 @@
     }
 
     /* 图：风险-覆盖曲线 / 覆盖率 80% 柱状 */
-    var COL = { D: '#125b96', S: '#7a9cb7', R0: '#b4d4ef', other: '#84a3bd' };
+    var COL = { D: '#141414', S: '#8f4208', R0: '#9c8f7c', other: '#a39c90' };
     function curveSVG(name) {
       var s = D.eval.compare_dev.sets[name], m = s.methods;
       var covs = [0.7, 0.8, 0.9, 0.95, 1.0], ser = { D: [], S: [], R0: [] };
@@ -233,26 +233,26 @@
       var o = [];
       o.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
         esc(SET_NAME[name] + ' 风险-覆盖曲线：规则 D、S、R0 在覆盖率 70% 到 100% 的放行集整牌错误率') +
-        '" style="font-family:' + esc('Consolas, Microsoft YaHei, sans-serif') + '">');
-      o.push('<text x="' + L + '" y="18" font-size="12.5" fill="#17222b" font-weight="600">' +
+        '" style="font-family:' + esc('IBM Plex Mono, Consolas, Microsoft YaHei, sans-serif') + '">');
+      o.push('<text x="' + L + '" y="18" font-size="12.5" fill="#141414" font-weight="600">' +
         esc(SET_NAME[name] + '：风险-覆盖曲线（n = ' + s.n + ' 图 / ' + s.n_plates + ' 牌）') + '</text>');
-      o.push('<text x="' + L + '" y="36" font-size="11" fill="#586066">覆盖率 80%：D ' +
+      o.push('<text x="' + L + '" y="36" font-size="11" fill="#5e5d5b">覆盖率 80%：D ' +
         pct(m.D.at080) + ' · S ' + pct(m.S.at080) + ' · R0 ' + pct(m.R0.at080) + '</text>');
       ax.ticks.forEach(function (t) {
         o.push('<line x1="' + L + '" y1="' + Y(t).toFixed(1) + '" x2="' + (W - R) + '" y2="' + Y(t).toFixed(1) +
-          '" stroke="#e5f0f9" stroke-width="1"/>');
-        o.push('<text x="' + (L - 7) + '" y="' + (Y(t) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#6f767c">' +
+          '" stroke="#dedad2" stroke-width="1"/>');
+        o.push('<text x="' + (L - 7) + '" y="' + (Y(t) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#5e5d5b">' +
           t + '%</text>');
       });
-      o.push('<line x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '" stroke="#cde2f4" stroke-width="1"/>');
+      o.push('<line x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '" stroke="#c9c4ba" stroke-width="1"/>');
       covs.forEach(function (c) {
-        o.push('<text x="' + X(c).toFixed(1) + '" y="' + (H - B + 15) + '" text-anchor="middle" font-size="10.5" fill="#6f767c">' +
+        o.push('<text x="' + X(c).toFixed(1) + '" y="' + (H - B + 15) + '" text-anchor="middle" font-size="10.5" fill="#5e5d5b">' +
           Math.round(c * 100) + '</text>');
       });
-      o.push('<text x="' + ((L + W - R) / 2).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#586066">覆盖率（%）= 100 − 复核率</text>');
-      o.push('<text transform="translate(14,' + ((T + H - B) / 2).toFixed(1) + ') rotate(-90)" text-anchor="middle" font-size="11" fill="#586066">放行集整牌错误率（%）</text>');
+      o.push('<text x="' + ((L + W - R) / 2).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#5e5d5b">覆盖率（%）= 100 − 复核率</text>');
+      o.push('<text transform="translate(14,' + ((T + H - B) / 2).toFixed(1) + ') rotate(-90)" text-anchor="middle" font-size="11" fill="#5e5d5b">放行集整牌错误率（%）</text>');
       o.push('<line x1="' + X(0.8).toFixed(1) + '" y1="' + T + '" x2="' + X(0.8).toFixed(1) + '" y2="' + (H - B) +
-        '" stroke="#cde2f4" stroke-width="1" stroke-dasharray="3 3"/>');
+        '" stroke="#c9c4ba" stroke-width="1" stroke-dasharray="3 3"/>');
       function poly(vals, color, dash, width) {
         var pts = vals.map(function (v, i) { return X(covs[i]).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ');
         return '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="' + width + '"' +
@@ -265,7 +265,7 @@
         o.push('<circle cx="' + X(0.8).toFixed(1) + '" cy="' + Y(r[1][1]).toFixed(1) + '" r="3.2" fill="#fff" stroke="' +
           r[2] + '" stroke-width="1.6"/>');
         o.push('<text x="' + (X(0.7) - 8).toFixed(1) + '" y="' + (Y(r[1][0]) + 4).toFixed(1) + '" text-anchor="end" font-size="11" font-weight="700" fill="' +
-          (r[0] === 'D' ? COL.D : '#5f7f99') + '">' + r[0] + '</text>');
+          (r[0] === 'D' ? COL.D : '#5e5d5b') + '">' + r[0] + '</text>');
       });
       o.push('</svg>');
       return o.join('');
@@ -282,24 +282,24 @@
       var o = [];
       o.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
         esc(SET_NAME[name] + ' 覆盖率 80% 处各做法的放行集整牌错误率') +
-        '" style="font-family:Consolas, Microsoft YaHei, sans-serif">');
-      o.push('<text x="' + L + '" y="18" font-size="12.5" fill="#17222b" font-weight="600">' +
+        '" style="font-family:IBM Plex Mono, Consolas, Microsoft YaHei, sans-serif">');
+      o.push('<text x="' + L + '" y="18" font-size="12.5" fill="#141414" font-weight="600">' +
         esc(SET_NAME[name] + '：覆盖率 80% 处的放行集整牌错误率') + '</text>');
       ax.ticks.forEach(function (t) {
         o.push('<line x1="' + X(t).toFixed(1) + '" y1="' + T + '" x2="' + X(t).toFixed(1) + '" y2="' + (H - 42) +
-          '" stroke="#e5f0f9" stroke-width="1"/>');
-        o.push('<text x="' + X(t).toFixed(1) + '" y="' + (H - 28) + '" text-anchor="middle" font-size="10.5" fill="#6f767c">' +
+          '" stroke="#dedad2" stroke-width="1"/>');
+        o.push('<text x="' + X(t).toFixed(1) + '" y="' + (H - 28) + '" text-anchor="middle" font-size="10.5" fill="#5e5d5b">' +
           t + '%</text>');
       });
       order.forEach(function (r, i) {
         var y = T + i * rowH, v = vals[i], color = r[0] === 'D' ? COL.D : (r[0] === 'S' ? COL.S : (r[0] === 'R0' ? COL.R0 : COL.other));
         o.push('<text x="' + (L - 10) + '" y="' + (y + 18) + '" text-anchor="end" font-size="11.5" fill="' +
-          (r[0] === 'D' ? COL.D : '#586066') + '"' + (r[0] === 'D' ? ' font-weight="700"' : '') + '>' + esc(r[1]) + '</text>');
+          (r[0] === 'D' ? COL.D : '#5e5d5b') + '"' + (r[0] === 'D' ? ' font-weight="700"' : '') + '>' + esc(r[1]) + '</text>');
         o.push('<rect x="' + L + '" y="' + (y + 6) + '" width="' + Math.max(1, X(v) - L).toFixed(1) + '" height="16" fill="' + color + '" rx="1"/>');
-        o.push('<text x="' + (X(v) + 6).toFixed(1) + '" y="' + (y + 18) + '" font-size="11.5" fill="#17222b">' + v.toFixed(2) + '%</text>');
+        o.push('<text x="' + (X(v) + 6).toFixed(1) + '" y="' + (y + 18) + '" font-size="11.5" fill="#141414">' + v.toFixed(2) + '%</text>');
       });
-      o.push('<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (H - 42) + '" stroke="#cde2f4" stroke-width="1"/>');
-      o.push('<text x="' + ((L + W - R) / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#586066">放行集整牌错误率（%）</text>');
+      o.push('<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (H - 42) + '" stroke="#c9c4ba" stroke-width="1"/>');
+      o.push('<text x="' + ((L + W - R) / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#5e5d5b">放行集整牌错误率（%）</text>');
       o.push('</svg>');
       return o.join('');
     }

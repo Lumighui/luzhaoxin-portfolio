@@ -57,7 +57,7 @@ html,body{margin:0;height:100%;background:#060d14;color:#eef2f5}
       'plate/failures.html', 'plate/method.html', 'plate/workbench.html',
       'plate/assets/style.css', 'plate/assets/site.js', 'plate/assets/data.js',
       'plate/assets/fig/fig1_risk_coverage.svg', 'plate/assets/fig/fig2_three_views.svg',
-      'plate/assets/img/hero-bg.jpg'
+      'plate/assets/img/hero-lpr.jpg', 'plate/assets/robot.js'
     ],
     'mlp': ['mlp/index.html', 'mlp/decision.html', 'mlp/model.html', 'mlp/validation.html'],
     'ai-agents': [
@@ -106,8 +106,707 @@ html,body{margin:0;height:100%;background:#060d14;color:#eef2f5}
   });
 })();
 </script>
+<!-- 首页英雄区字体（Cyber Ronin 风格） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://db.onlinewebfonts.com/c/b1314443e183d1cdd77049077c46facc?family=Orbitron-Medium" rel="stylesheet" />
+    <style>
+/* ===== 首页英雄区：样式全部限定在 #cyberHero 内，不影响其他页面 ===== */
+#cyberHero{--cream:#FBDBAF;--muted:rgba(251,219,175,.72);--label:rgba(251,219,175,.48);--orange:#E07020;--card:rgba(10,8,7,.58);position:relative;z-index:2;background:#C45A18;color:var(--cream);font-family:'Inter',system-ui,-apple-system,sans-serif}
+#cyberHero[hidden]{display:none}
+html.is-hero #root{height:auto;min-height:0}
+#cyberHero h1,#cyberHero h2,#cyberHero h3,#cyberHero .heading-font{font-family:'Orbitron-Medium','Arial Narrow',sans-serif;font-weight:400;letter-spacing:.02em}
+#cyberHero .hero{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;background:#C45A18}
+#cyberHero .hero-base-img,#cyberHero .hero-reveal-img{position:absolute;inset:0;background-size:cover;background-position:center center}
+#cyberHero .hero-base-img{z-index:1}
+#cyberHero .hero-reveal-img{z-index:2;pointer-events:none}
+#cyberHero.js .hero-image-animate{opacity:0;animation:heroImageIn 1.2s cubic-bezier(.25,.46,.45,.94) .15s forwards}
+@keyframes heroImageIn{from{opacity:0;transform:scale(1.18)}to{opacity:1;transform:scale(1)}}
+#cyberHero .hero-ui{position:absolute;inset:0;z-index:8;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;padding:36px 44px 40px;pointer-events:none}
+#cyberHero .hero-left{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:28px;min-width:0}
+#cyberHero .hero-copy{max-width:520px;padding-right:56px;pointer-events:auto}
+#cyberHero .hero-copy h1{margin:0;font-size:clamp(1.55rem,3.6vw,3.15rem);line-height:1.05;text-transform:uppercase;color:var(--cream);text-shadow:0 2px 28px rgba(0,0,0,.22)}
+#cyberHero .pull-line{display:block}
+#cyberHero .hero-copy p{margin:18px 0 0;max-width:340px;font-size:13.5px;font-weight:400;line-height:1.55;color:var(--muted)}
+#cyberHero .icon-row{display:flex;gap:10px;margin-top:22px}
+#cyberHero .icon-btn{width:38px;height:38px;padding:0;border-radius:50%;border:1px solid rgba(251,219,175,.55);background:transparent;color:var(--cream);display:grid;place-items:center;cursor:pointer;transition:background .25s ease,border-color .25s ease}
+#cyberHero .icon-btn:hover{background:rgba(251,219,175,.1);border-color:var(--cream)}
+
+#cyberHero .specs{grid-column:2;grid-row:3;justify-self:end;pointer-events:auto;width:min(340px,100%)}
+#cyberHero .specs h3{margin:0 0 14px;font-size:11px;text-transform:uppercase;letter-spacing:.12em}
+#cyberHero .spec-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:7px 0}
+#cyberHero .spec-row + .spec-row{border-top:1px solid rgba(251,219,175,.12)}
+#cyberHero .spec-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
+#cyberHero .spec-value{font-size:12.5px;color:var(--cream);text-align:right;white-space:nowrap}
+#cyberHero .pull-word{display:inline-block}
+#cyberHero.js .pull-word{opacity:0;transform:translateY(20px)}
+#cyberHero .pull-word:not(:last-child){margin-right:.3em}
+#cyberHero.js .words-visible .pull-word{animation:wordPullUp .55s ease forwards}
+@keyframes wordPullUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+#cyberHero.js .fade-up-reveal{opacity:0;transform:translateY(14px);filter:blur(8px)}
+#cyberHero.js .fade-up-reveal.is-visible{animation:fadeUp .7s ease forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);filter:blur(8px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+/* 左下角导航按钮：复用上传的按钮样式，补充链接与键盘聚焦态 */
+#cyberHero .button{display:inline-block;text-decoration:none;pointer-events:auto}
+#cyberHero .button:focus-visible{outline:3px solid var(--cream);outline-offset:5px}
+@media (prefers-reduced-motion:reduce){
+  #cyberHero .hero-image-animate,#cyberHero .pull-word,#cyberHero .fade-up-reveal,#cyberHero .words-visible .pull-word,#cyberHero .fade-up-reveal.is-visible{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+}
+@media (max-width:1024px){#cyberHero .hero-ui{padding:32px 28px 36px}#cyberHero .specs{width:min(300px,100%)}}
+@media (max-width:900px){
+  #cyberHero .hero-ui{padding:28px 22px 28px}
+  
+  #cyberHero .hero-copy h1{font-size:clamp(1.35rem,7.2vw,2.4rem)}
+  #cyberHero .hero-base-img,#cyberHero .hero-reveal-img{background-position:40% center}
+  #cyberHero .specs{width:min(280px,100%)}
+}
+@media (max-width:768px){
+  #cyberHero .hero-ui{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+  #cyberHero .hero-left{grid-column:1;grid-row:1/3;gap:24px}
+  
+  #cyberHero .specs{grid-column:1;grid-row:3;justify-self:stretch;width:100%;margin-top:8px}
+  #cyberHero .hero-base-img,#cyberHero .hero-reveal-img{background-position:40% center}
+}
+@media (max-width:720px){
+  #cyberHero .hero{height:auto;min-height:100vh;min-height:100dvh}
+  #cyberHero .hero-ui{position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:flex-start;gap:28px;padding:max(22px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+  #cyberHero .hero-left{grid-column:auto;grid-row:auto;flex:1 1 auto;width:100%;justify-content:space-between}
+  #cyberHero .hero-copy{max-width:100%;padding-right:48px}
+  #cyberHero .hero-copy p{font-size:12.5px;max-width:100%}
+  #cyberHero .specs{width:100%;margin-top:auto;padding-top:4px}
+  #cyberHero .spec-value{white-space:normal}
+  
+  #cyberHero .hero-base-img,#cyberHero .hero-reveal-img{background-position:40% center}
+}
+@media (max-width:480px){
+  #cyberHero .hero-ui{gap:22px;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  #cyberHero .hero-left{gap:22px}
+  
+  #cyberHero .hero-copy h1{font-size:clamp(1.1rem,8.5vw,1.65rem)}
+  #cyberHero .hero-copy p{font-size:12px;margin-top:14px}
+  #cyberHero .icon-row{margin-top:16px;gap:8px}
+  #cyberHero .icon-btn{width:34px;height:34px}
+  #cyberHero .specs h3{font-size:10px;margin-bottom:10px}
+  #cyberHero .spec-row{padding:6px 0;gap:10px}
+  #cyberHero .spec-label,#cyberHero .spec-value{font-size:11px}
+}
+@media (max-width:360px){#cyberHero .hero-copy h1{font-size:1rem}}
+/* ===== 左下角导航按钮（来自上传的按钮文件，作用域限定在首页） ===== */
+/*
+MIT License
+
+Copyright (c) 2023 Uiverse.io
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+Component by dev_9025: https://uiverse.io/dev_9025/rotten-cheetah-43
+*/
+
+
+
+#cyberHero .button {
+  --white: #ffe7ff;
+  --silver: #1e2124;
+  --neon-orange: #ff9500;
+  --radius: 100px;
+  outline: none;
+  cursor: pointer;
+  border: 0;
+  position: relative;
+  border-radius: var(--radius);
+  width: 240px;
+  height: 80px;
+  background-color: var(--silver);
+  transition: all 0.2s ease;
+  box-shadow:
+    inset 0 0.3rem 0.9rem rgba(255, 255, 255, 0.3),
+    inset 0 -0.1rem 0.3rem rgba(0, 0, 0, 0.7),
+    inset 0 -0.4rem 0.9rem rgba(255, 255, 255, 0.5),
+    0 3rem 3rem rgba(0, 0, 0, 0.3),
+    0 1rem 1rem -0.6rem rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+}
+
+#cyberHero .button .wrap {
+  font-size: 20px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.7);
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 40px;
+}
+
+#cyberHero .button .wrap p span:nth-child(2) {
+  display: none;
+}
+
+#cyberHero .button:hover .wrap p span:nth-child(1) {
+  display: none;
+}
+
+#cyberHero .button:hover .wrap p span:nth-child(2) {
+  display: inline-block;
+}
+
+#cyberHero .button .wrap p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  transition: all 0.2s ease;
+  color: var(--neon-orange);
+  text-shadow:
+    0 0 5px var(--neon-orange),
+    0 0 10px rgba(255, 149, 0, 0.7);
+  z-index: 10;
+  position: relative;
+}
+
+#cyberHero .button .wrap::before,
+#cyberHero .button .wrap::after {
+  content: "";
+  position: absolute;
+  transition: all 0.3s ease;
+}
+
+#cyberHero .button .wrap::before {
+  left: -15%;
+  right: -15%;
+  bottom: 25%;
+  top: -100%;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+#cyberHero .button .wrap::after {
+  left: 6%;
+  right: 6%;
+  top: 12%;
+  bottom: 40%;
+  border-radius: 22px 22px 0 0;
+  box-shadow: inset 0 10px 8px -10px rgba(255, 255, 255, 0.8);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(0, 0, 0, 0) 50%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+#cyberHero .glow-half {
+  position: absolute;
+  width: 70%;
+  height: 100%;
+  right: 0;
+  top: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 149, 0, 0.1) 20%,
+    rgba(255, 149, 0, 0.3) 80%
+  );
+  box-shadow: inset 0 0 15px rgba(255, 149, 0, 0.4);
+  z-index: 1;
+  transition: all 0.3s ease;
+}
+
+#cyberHero .thunder {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 20px;
+  background: var(--neon-orange);
+  box-shadow:
+    0 0 10px var(--neon-orange),
+    0 0 20px var(--neon-orange);
+  opacity: 0;
+  z-index: 2;
+  transition: opacity 0.1s;
+}
+
+#cyberHero .thunder:before,
+#cyberHero .thunder:after {
+  content: "";
+  position: absolute;
+  width: 2px;
+  background: var(--neon-orange);
+  box-shadow:
+    0 0 10px var(--neon-orange),
+    0 0 20px var(--neon-orange);
+}
+
+#cyberHero .thunder:before {
+  height: 15px;
+  top: -5px;
+  left: -5px;
+  transform: rotate(-30deg);
+}
+
+#cyberHero .thunder:after {
+  height: 15px;
+  top: 10px;
+  left: 5px;
+  transform: rotate(30deg);
+}
+#cyberHero .silver-part {
+  position: absolute;
+  width: 30%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: linear-gradient(135deg, #404548, #1e2124);
+  z-index: 0;
+  overflow: hidden;
+}
+
+#cyberHero .silver-part::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.4) 0%,
+    rgba(255, 255, 255, 0.1) 25%,
+    rgba(255, 255, 255, 0) 50%,
+    rgba(255, 255, 255, 0.1) 75%,
+    rgba(255, 255, 255, 0.4) 100%
+  );
+  border-radius: inherit;
+  transform: rotate(45deg);
+  animation: shine 5s infinite linear;
+  z-index: 1;
+}
+
+@keyframes shine {
+  0% {
+    transform: rotate(45deg) translateY(0%);
+  }
+  100% {
+    transform: rotate(45deg) translateY(100%);
+  }
+}
+
+@keyframes glitch {
+  0% {
+    opacity: 1;
+    transform: translate(0);
+  }
+  2% {
+    opacity: 1;
+    transform: translate(-3px, 3px);
+    filter: hue-rotate(10deg);
+  }
+  4% {
+    opacity: 1;
+    transform: translate(3px, -3px);
+    filter: hue-rotate(20deg);
+  }
+  5% {
+    opacity: 1;
+    transform: translate(0);
+    filter: hue-rotate(0);
+  }
+  95% {
+    opacity: 1;
+    transform: translate(0);
+  }
+  96% {
+    opacity: 1;
+    transform: translate(2px, 2px);
+    filter: hue-rotate(10deg);
+  }
+  98% {
+    opacity: 1;
+    transform: translate(-2px, -2px);
+    filter: hue-rotate(20deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0);
+    filter: hue-rotate(0);
+  }
+}
+
+@keyframes flicker {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  15% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+#cyberHero .button:hover {
+  box-shadow:
+    inset 0 0.3rem 0.5rem rgba(255, 255, 255, 0.4),
+    inset 0 -0.1rem 0.3rem rgba(0, 0, 0, 0.7),
+    inset 0 -0.4rem 0.9rem rgba(255, 255, 255, 0.7),
+    0 3rem 3rem rgba(0, 0, 0, 0.3),
+    0 1rem 1rem -0.6rem rgba(0, 0, 0, 0.8);
+}
+
+#cyberHero .button:hover .wrap::before {
+  transform: translateY(-5%);
+}
+
+#cyberHero .button:hover .wrap::after {
+  opacity: 0.4;
+  transform: translateY(5%);
+}
+
+#cyberHero .button:hover .wrap p {
+  animation: glitch 2s infinite;
+  color: var(--neon-orange);
+  text-shadow:
+    0 0 5px var(--neon-orange),
+    0 0 10px var(--neon-orange),
+    0 0 15px rgba(255, 149, 0, 0.8);
+  z-index: 20;
+}
+
+#cyberHero .button:hover .glow-half {
+  background: linear-gradient(
+    90deg,
+    transparent 5%,
+    rgba(255, 149, 0, 0.1) 15%,
+    rgba(255, 149, 0, 0.3) 30%,
+    rgba(255, 149, 0, 0.5) 50%,
+    rgba(255, 149, 0, 0.3) 70%
+  );
+  box-shadow:
+    inset 0 0 20px var(--neon-orange),
+    0 0 15px var(--neon-orange);
+  animation: glitch 2s infinite;
+}
+
+#cyberHero .button:hover .thunder {
+  opacity: 1;
+  animation: flicker 1s infinite;
+  background: var(--neon-orange);
+  box-shadow:
+    0 0 10px var(--neon-orange),
+    0 0 20px var(--neon-orange);
+}
+
+#cyberHero .button:hover .thunder:before,
+#cyberHero .button:hover .thunder:after {
+  background: var(--neon-orange);
+  box-shadow:
+    0 0 10px var(--neon-orange),
+    0 0 20px var(--neon-orange);
+}
+
+#cyberHero .button:active {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 0.3rem 0.5rem rgba(255, 255, 255, 0.5),
+    inset 0 -0.1rem 0.3rem rgba(0, 0, 0, 0.8),
+    inset 0 -0.4rem 0.9rem rgba(255, 255, 255, 0.4),
+    0 3rem 3rem rgba(0, 0, 0, 0.3),
+    0 1rem 1rem -0.6rem rgba(0, 0, 0, 0.8);
+}
+
+#cyberHero .sparks {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#cyberHero .spark {
+  position: absolute;
+  background: var(--neon-orange);
+  width: 1px;
+  height: 1px;
+  border-radius: 50%;
+  opacity: 0;
+  filter: blur(1px);
+  box-shadow: 0 0 6px 2px var(--neon-orange);
+}
+
+#cyberHero .button:hover .spark {
+  background: var(--neon-orange);
+  box-shadow: 0 0 6px 2px var(--neon-orange);
+}
+
+#cyberHero .button:hover .spark:nth-child(1) {
+  top: 20%;
+  right: 25%;
+  animation: spark1 2s infinite;
+}
+
+#cyberHero .button:hover .spark:nth-child(2) {
+  top: 60%;
+  right: 30%;
+  animation: spark2 2.5s infinite 0.3s;
+}
+
+#cyberHero .button:hover .spark:nth-child(3) {
+  top: 40%;
+  right: 40%;
+  animation: spark3 1.8s infinite 0.6s;
+}
+
+#cyberHero .button:hover .spark:nth-child(4) {
+  top: 70%;
+  right: 20%;
+  animation: spark4 2.2s infinite 0.9s;
+}
+
+@keyframes spark1 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(10px, -5px) scale(2);
+  }
+  40% {
+    opacity: 0;
+    transform: translate(20px, -10px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes spark2 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-15px, 10px) scale(2);
+  }
+  40% {
+    opacity: 0;
+    transform: translate(-25px, 15px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes spark3 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(12px, 12px) scale(1.5);
+  }
+  40% {
+    opacity: 0;
+    transform: translate(20px, 20px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes spark4 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-10px, -15px) scale(1.5);
+  }
+  40% {
+    opacity: 0;
+    transform: translate(-15px, -25px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+
+</style>
   </head>
   <body>
+<!-- 首页英雄区：路由为首页时显示，进入 #/works 后隐藏 -->
+    <div id="cyberHero">
+      <main class="hero">
+        <div class="hero-base-img hero-image-animate" style="background-image:url('https://motionsites.org/assets/prompt-media/18aa209f27b3b02f96a1.webp')"></div>
+        <div class="hero-reveal-img" id="reveal-img" style="background-image:url('https://motionsites.org/assets/prompt-media/919795922b014c095aae.webp');-webkit-mask-image:radial-gradient(circle 0px at -999px -999px, #fff, transparent);mask-image:radial-gradient(circle 0px at -999px -999px, #fff, transparent)"></div>
+        <div class="hero-ui">
+          <div class="hero-left">
+            <div class="hero-copy">
+              <h1 class="words-pull-up"><span>鑫的作品小屋</span></h1>
+              <p class="fade-up-reveal" data-delay="0.5">这是小鑫的博客网站，这里收藏着我与AI协作完成的各种作品，欢迎来到我的作品集。</p>
+              <div class="icon-row fade-up-reveal" data-delay="0.65">
+                <button class="icon-btn" type="button" aria-label="Main core">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M8 1.4L13.8 4.7V11.3L8 14.6L2.2 11.3V4.7L8 1.4Z"/><circle cx="8" cy="8" r="1.35" fill="currentColor" stroke="none"/></svg>
+                </button>
+                <button class="icon-btn" type="button" aria-label="Vision">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><path d="M2 5.2V2h3.2"/><path d="M14 5.2V2h-3.2"/><path d="M2 10.8V14h3.2"/><path d="M14 10.8V14h-3.2"/><rect x="5.2" y="5.2" width="5.6" height="5.6"/></svg>
+                </button>
+                <button class="icon-btn" type="button" aria-label="Force">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 1.6L4 9.1h3.5L6.8 14.4 12 6.9H8.5L9.2 1.6Z"/></svg>
+                </button>
+              </div>
+            </div>
+            <a class="button fade-up-reveal" data-delay="1.15" href="#/works" aria-label="进入第二页：作品集">
+              <div class="silver-part"></div>
+              <div class="glow-half"></div>
+              <div class="thunder"></div>
+              <div class="sparks"><div class="spark"></div><div class="spark"></div><div class="spark"></div><div class="spark"></div></div>
+              <div class="wrap">
+                <p><span>↝ 进入作品集</span><span>↝ 马上出发</span></p>
+              </div>
+            </a>
+          </div>
+          <div class="specs">
+            <h3 class="words-pull-up">作品</h3>
+            <div class="spec-row fade-up-reveal" data-delay="1.2"><span class="spec-label">1.1</span><span class="spec-value">我和我的 AI 们</span></div>
+            <div class="spec-row fade-up-reveal" data-delay="1.3"><span class="spec-label">1.2</span><span class="spec-value">出门决策器</span></div>
+            <div class="spec-row fade-up-reveal" data-delay="1.4"><span class="spec-label">1.3</span><span class="spec-value">车牌识别</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script>
+(function () {
+  var root = document.getElementById('cyberHero');
+  if (!root) return;
+  root.classList.add('js');
+
+  /* 只在首页显示；进入 #/works 等路由后隐藏 */
+  function isHome() {
+    var h = (window.location.hash || '').replace(/^#/, '');
+    return !/^\/works(\/|$)/.test(h);
+  }
+  function sync() {
+    root.hidden = !isHome();
+    document.documentElement.classList.toggle('is-hero', isHome());
+  }
+  sync();
+  window.addEventListener('hashchange', sync);
+
+  /* 光标聚光：移动时揭开第二层画面 */
+  var reveal = document.getElementById('reveal-img');
+  function radius() {
+    var w = window.innerWidth;
+    return w < 480 ? 120 : w < 720 ? 160 : 260;
+  }
+  function spot(x, y) {
+    if (!reveal) return;
+    var r = reveal.getBoundingClientRect();
+    var m = 'radial-gradient(circle ' + radius() + 'px at ' + (x - r.left) + 'px ' + (y - r.top) + 'px, #fff 0%, #fff 40%, rgba(255,255,255,0.75) 60%, rgba(255,255,255,0.4) 75%, rgba(255,255,255,0.12) 88%, transparent 100%)';
+    reveal.style.webkitMaskImage = m;
+    reveal.style.maskImage = m;
+  }
+  window.addEventListener('mousemove', function (e) { spot(e.clientX, e.clientY); }, { passive: true });
+  window.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches[0]) spot(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+
+  /* 标题拆词，逐词上浮 */
+  var words = root.querySelectorAll('.words-pull-up');
+  for (var i = 0; i < words.length; i++) {
+    var el = words[i];
+    if (el.dataset.split) continue;
+    el.dataset.split = '1';
+    var lines = el.tagName === 'H1' && el.querySelector(':scope > span') ? Array.prototype.slice.call(el.children) : [el];
+    var index = 0;
+    for (var j = 0; j < lines.length; j++) {
+      var line = lines[j];
+      if (line !== el) line.classList.add('pull-line');
+      var parts = (line.textContent || '').split(/\s+/).filter(Boolean);
+      line.textContent = '';
+      for (var k = 0; k < parts.length; k++) {
+        var span = document.createElement('span');
+        span.className = 'pull-word';
+        span.textContent = parts[k];
+        span.style.animationDelay = (index * 0.1) + 's';
+        index++;
+        line.appendChild(span);
+      }
+    }
+  }
+
+  /* 进入视口后揭示 */
+  var fades = root.querySelectorAll('.fade-up-reveal');
+  if (!('IntersectionObserver' in window)) {
+    for (var a = 0; a < words.length; a++) words[a].classList.add('words-visible');
+    for (var b = 0; b < fades.length; b++) fades[b].classList.add('is-visible');
+    return;
+  }
+  var ioWords = new IntersectionObserver(function (entries, obs) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      en.target.classList.add('words-visible');
+      obs.unobserve(en.target);
+    });
+  }, { threshold: 0.2 });
+  for (var c = 0; c < words.length; c++) ioWords.observe(words[c]);
+  var ioFade = new IntersectionObserver(function (entries, obs) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      en.target.style.animationDelay = (en.target.dataset.delay || 0) + 's';
+      en.target.classList.add('is-visible');
+      obs.unobserve(en.target);
+    });
+  }, { threshold: 0.15 });
+  for (var d = 0; d < fades.length; d++) ioFade.observe(fades[d]);
+})();
+    </script>
     <div id="root"></div>
     <div id="bootFade">LOADING</div>
     <script type="module" src="assets/index-BTC5heaL.js"></script>
