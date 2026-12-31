@@ -107,11 +107,13 @@
   <figure class="card">
     <figcaption>图 1 · 风险-覆盖曲线（dev）</figcaption>
     <div class="chart" id="chart-curve"></div>
+    <p class="fine">图注：规则 D = 三视角答案不一致 → 转人工；S = 原图置信度低 → 转人工；R0 = 随机复核同样比例。把握分 = 识别器输出的置信度（0 ~ 1）。</p>
     <p class="chart-note" id="note-curve"></p>
   </figure>
   <figure class="card">
     <figcaption>图 2 · 覆盖率 80% 处的放行集整牌错误率（dev）</figcaption>
     <div class="chart" id="chart-bar"></div>
+    <p class="fine">图注：规则 D = 三视角答案不一致 → 转人工；S = 原图置信度低 → 转人工；R0 = 随机复核同样比例。把握分 = 识别器输出的置信度（0 ~ 1）。</p>
     <p class="chart-note" id="note-bar"></p>
   </figure>
   <p class="fine">口径：单视角与仲裁按“该做法自己的答案”计放行集错误率；S 与 D 放行的是原图答案，R0 是随机复核同样比例。</p>
@@ -127,5 +129,22 @@
 <script src="assets/site.js"></script>
 <script src="assets/nova.js"></script>
 <script type="module" src="assets/upload.js"></script>
+<script>
+/* 页面切换不留黑屏：空闲时把本作品其它页面预取进缓存，点击跳转时不必等网络 */
+(function () {
+  var pages = ["index.html","workbench.html","method.html","experiments.html","failures.html","appendix.html"];
+  var here = location.pathname.split('/').pop() || 'index.html';
+  var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 1500); };
+  idle(function () {
+    pages.forEach(function (p) {
+      if (p === here) { return; }
+      var l = document.createElement('link');
+      l.rel = 'prefetch'; l.as = 'document'; l.href = p;
+      document.head.appendChild(l);
+    });
+  });
+})();
+</script>
+
 </body>
 </html>

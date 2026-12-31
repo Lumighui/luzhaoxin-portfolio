@@ -11,6 +11,8 @@
     });
   }, { threshold: 0.15 });
   blocks.forEach(function (el, i) {
+    /* 首屏已可见的块不做淡入：页面一打开就能看到主体内容，不会先空白再出现 */
+    if (el.getBoundingClientRect().top < window.innerHeight) { return; }
     el.classList.add('rv');
     if (i % 5) { el.classList.add('d' + (i % 5)); }
     io.observe(el);

@@ -69,5 +69,22 @@
 </div>
 </div>
 <script src="assets/nova.js"></script>
+<script>
+/* 页面切换不留黑屏：空闲时把本作品其它页面预取进缓存，点击跳转时不必等网络 */
+(function () {
+  var pages = ["index.html","workbench.html","method.html","experiments.html","failures.html","appendix.html"];
+  var here = location.pathname.split('/').pop() || 'index.html';
+  var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 1500); };
+  idle(function () {
+    pages.forEach(function (p) {
+      if (p === here) { return; }
+      var l = document.createElement('link');
+      l.rel = 'prefetch'; l.as = 'document'; l.href = p;
+      document.head.appendChild(l);
+    });
+  });
+})();
+</script>
+
 </body>
 </html>

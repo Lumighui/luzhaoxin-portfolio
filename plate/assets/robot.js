@@ -14,6 +14,8 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
   }, { rootMargin: '0px 0px -12% 0px' });
   Array.prototype.forEach.call(document.querySelectorAll('main > *'), function (el, i) {
     if (el.hasAttribute('hidden') || el.classList.contains('apx-layout')) { return; }
+    /* 首屏已可见的块不做淡入：机器人模块晚到时也不会把已经显示的内容抹掉 */
+    if (el.getBoundingClientRect().top < window.innerHeight) { return; }
     el.classList.add('rv');
     if (i % 5) { el.classList.add('d' + (i % 5)); }
     io.observe(el);

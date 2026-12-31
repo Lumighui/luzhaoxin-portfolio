@@ -44,6 +44,28 @@
 
 <canvas id="robot" aria-hidden="true"></canvas>
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.js","three/addons/":"./assets/three/addons/"}}</script>
-<script type="module" src="assets/robot.js"></script>
+<script type="module">
+  /* 机器人要拉 1.3MB 的 three.js：放到 load 之后再加载，页面 load 不被拖住 */
+  addEventListener('load', function () {
+    import('./assets/robot.js').catch(function (e) { console.warn('机器人未加载：', e); });
+  });
+</script>
+<script>
+/* 页面切换不留黑屏：空闲时把本作品其它页面预取进缓存，点击跳转时不必等网络 */
+(function () {
+  var pages = ["index.html","workbench.html","method.html","experiments.html","failures.html","appendix.html"];
+  var here = location.pathname.split('/').pop() || 'index.html';
+  var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 1500); };
+  idle(function () {
+    pages.forEach(function (p) {
+      if (p === here) { return; }
+      var l = document.createElement('link');
+      l.rel = 'prefetch'; l.as = 'document'; l.href = p;
+      document.head.appendChild(l);
+    });
+  });
+})();
+</script>
+
 </body>
 </html>

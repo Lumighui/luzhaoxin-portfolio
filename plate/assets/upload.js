@@ -88,22 +88,24 @@ function renderResult(results, ok) {
     texts.forEach(function (t) { set[t[i] || ''] = 1; });
     if (Object.keys(set).length > 1) { diff.push(i); }
   }
-  function cell(t) {
-    if (!t) { return '（空）'; }
-    if (!diff.length) { return esc(t); }
-    return t.split('').map(function (ch, i) {
+  function cell(r) {
+    if (r.error) { return '识别失败'; }
+    if (!r.text) { return '（空）'; }
+    if (!diff.length) { return esc(r.text); }
+    return r.text.split('').map(function (ch, i) {
       return diff.indexOf(i) >= 0 ? '<mark>' + esc(ch) + '</mark>' : esc(ch);
     }).join('');
   }
   el.views.innerHTML =
     '<table class="views"><tbody>' +
     results.map(function (r) {
-      return '<tr><td>' + esc(r.name) + '</td><td class="plate">' + cell(r.text) +
-             '</td><td class="sc">' + r.score.toFixed(4) + '</td></tr>';
+      return '<tr><td>' + esc(r.name) + '</td><td class="plate">' + cell(r) +
+             '</td><td class="sc">' + (r.error ? '—' : r.score.toFixed(4)) + '</td></tr>';
     }).join('') +
     '</tbody></table><div class="up-viewimgs"></div>';
   var box = el.views.querySelector('.up-viewimgs');
   results.forEach(function (r) {
+    if (!r.view) { return; }                          // 识别失败的视角没有可展示的图
     var fig = document.createElement('figure');
     fig.appendChild(toCanvas(r.view));
     var cap = document.createElement('figcaption');
@@ -115,17 +117,22 @@ function renderResult(results, ok) {
   if (ok) {
     el.final.innerHTML =
       '<p class="dec pass">三个答案一致 → 放行原图答案</p>' +
+      '<p class="fine">当前状态：识别一致，可放行</p>' +
       '<p class="fine">最终车牌</p>' +
-      '<span class="plate-big">' + esc(texts[0] || '（空）') + '</span>' +
+      '<span class="plate-big">' + esc(texts[0]) + '</span>' +
       '<p class="fine">三个视角给出同一个答案，按规则 D 直接放行，不需要人工复核。</p>';
     return;
   }
 
-  var diffText = diff.length
-    ? '差异位置：第 ' + diff.map(function (i) { return i + 1; }).join('、') + ' 位（表中已标出）。'
-    : '三个视角的答案长度不同（表中已标出差异）。';
+  var bad = results.filter(function (r) { return r.error || !r.text; });
+  var diffText = bad.length
+    ? '有视角识别失败或结果为空（' + bad.map(function (r) { return r.name; }).join('、') + '），按不一致处理。'
+    : (diff.length
+        ? '差异位置：第 ' + diff.map(function (i) { return i + 1; }).join('、') + ' 位（表中已标出）。'
+        : '三个视角的答案长度不同（表中已标出差异）。');
   el.final.innerHTML =
     '<p class="dec review">三视角答案不一致 → 转人工复核</p>' +
+    '<p class="fine" id="up-status">当前状态：需人工审核（不自动放行，没有最终车牌）</p>' +
     '<p class="up-diff">' + diffText + '机器不替你选，请对照图片人工确认最终车牌。</p>' +
     '<div class="up-review">' +
       '<label for="up-plate">最终车牌（人工确认）</label>' +
@@ -141,6 +148,7 @@ function renderResult(results, ok) {
     state.done = true;
     errBox.hidden = true;
     input.disabled = true; btn.disabled = true;        // 避免重复提交
+    $('up-status').textContent = '当前状态：人工已确认最终车牌';
     el.final.insertAdjacentHTML('beforeend',
       '<p class="up-done">人工确认的最终车牌：<b class="num">' + esc(v.value) +
       '</b>。已确认，不能重复提交；重新识别或重新上传可重新开始。</p>');

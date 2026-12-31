@@ -298,21 +298,30 @@ export async function recognize(img, onStep) {
   const results = [];
   for (let i = 0; i < VIEWS.length; i++) {
     if (onStep) { onStep(i, 'run'); }
-    const view = VIEW_FN[VIEWS[i].key](img);
-    const norm = resizeNorm(view);
-    const feeds = {};
-    feeds[eng.session.inputNames[0]] = new eng.ort.Tensor('float32', norm.data, [1, 3, REC_H, norm.W]);
-    const outs = await eng.session.run(feeds);
-    const o = outs[eng.session.outputNames[0]];
-    const C = KEYS.length, T = o.data.length / C;
-    const r = decode(o.data, T, C);
-    results.push({ key: VIEWS[i].key, name: VIEWS[i].name, text: r.text, score: r.score, view: view });
-    if (onStep) { onStep(i, 'done'); }
+    let r;
+    try {
+      const view = VIEW_FN[VIEWS[i].key](img);
+      const norm = resizeNorm(view);
+      const feeds = {};
+      feeds[eng.session.inputNames[0]] = new eng.ort.Tensor('float32', norm.data, [1, 3, REC_H, norm.W]);
+      const outs = await eng.session.run(feeds);
+      const o = outs[eng.session.outputNames[0]];
+      const C = KEYS.length, T = o.data.length / C;
+      const d = decode(o.data, T, C);
+      r = { key: VIEWS[i].key, name: VIEWS[i].name, text: d.text, score: d.score, view: view };
+    } catch (e) {                                     // 单个视角失败不中断其余视角：记为识别失败，交给规则判断
+      r = { key: VIEWS[i].key, name: VIEWS[i].name, text: '', score: 0, view: null,
+            error: e && e.message ? e.message : String(e) };
+    }
+    results.push(r);
+    if (onStep) { onStep(i, r.error ? 'fail' : 'done'); }
   }
   return results;
 }
 
-/* 规则 D（src/reject_eval.py）：三个视角答案去重后只剩一个 → 一致 */
+/* 规则 D（src/reject_eval.py）：三个视角答案去重后只剩一个 → 一致。
+   任一视角识别失败、结果为空或无法判断时没有可比对的答案，按不一致处理（转人工）。 */
 export function agree(results) {
-  return new Set(results.map(function (r) { return r.text; })).size === 1;
+  const texts = results.map(function (r) { return r.text; });
+  return texts.every(function (t) { return !!t; }) && new Set(texts).size === 1;
 }

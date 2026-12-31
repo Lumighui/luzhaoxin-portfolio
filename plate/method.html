@@ -45,9 +45,9 @@
   </ul>
   <h3>我试过但没用</h3>
   <ul class="plain">
-    <li><span class="num">12-18</span> 我原来以为：雨损门控能做出来就是个创新点。 → 我决定：题目定成雨损门控的选择性增强，切点钉死。</li><li><span class="num">12-20</span> 我原来以为：增强总比不增强好。 → 我决定：换选题——雨损门控·选择性增强这条线停掉。</li><li><span class="num">12-21</span> 我原来以为：多看几个视角应该能提高准确率。 → 我决定：下午推倒重来，D2 换成三视角 + 取最高置信度。</li><li><span class="num">12-22</span> 我原来以为：我的想法是能否用一个小创新在主流算法的基础上提升一点准确率。 → 我决定：放弃&quot;仲裁提准确率&quot;，主张改成&quot;复核判断力&quot;。</li>
+    <li>我原来以为：雨损门控能做出来就是个创新点。 → 我决定：题目定成雨损门控的选择性增强，切点钉死。</li><li>我原来以为：增强总比不增强好。 → 我决定：换选题——雨损门控·选择性增强这条线停掉。</li><li>我原来以为：多看几个视角应该能提高准确率。 → 我决定：下午推倒重来，D2 换成三视角 + 取最高置信度。</li><li>我原来以为：我的想法是能否用一个小创新在主流算法的基础上提升一点准确率。 → 我决定：放弃&quot;仲裁提准确率&quot;，主张改成&quot;复核判断力&quot;。</li>
   </ul>
-  <p class="fine">以上 4 条（12-18、12-20、12-21、12-22）摘自 <span class="num">docs/日志_决策.md</span>（作者手写，原文未改写）；附录 C2 收录已填写的全部 6 天（12-18 至 12-24）。</p>
+  <p class="fine">以上 4 条摘自 <span class="num">docs/日志_决策.md</span>（作者手写，原文未改写）；附录 C2 收录已填写的全部 6 天。</p>
 </section>
 <div class="apx-links">附录：<a href="appendix.html#b1">B1 数据来源、标注构成与切分明细</a> · <a href="appendix.html#c1">C1 视角定义与参数</a> · <a href="appendix.html#c2">C2 “我试过但没用”完整版</a></div>
 </main>
@@ -57,6 +57,28 @@
 
 <canvas id="robot" aria-hidden="true"></canvas>
 <script type="importmap">{"imports":{"three":"./assets/three/three.module.js","three/addons/":"./assets/three/addons/"}}</script>
-<script type="module" src="assets/robot.js"></script>
+<script type="module">
+  /* 机器人要拉 1.3MB 的 three.js：放到 load 之后再加载，页面 load 不被拖住 */
+  addEventListener('load', function () {
+    import('./assets/robot.js').catch(function (e) { console.warn('机器人未加载：', e); });
+  });
+</script>
+<script>
+/* 页面切换不留黑屏：空闲时把本作品其它页面预取进缓存，点击跳转时不必等网络 */
+(function () {
+  var pages = ["index.html","workbench.html","method.html","experiments.html","failures.html","appendix.html"];
+  var here = location.pathname.split('/').pop() || 'index.html';
+  var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 1500); };
+  idle(function () {
+    pages.forEach(function (p) {
+      if (p === here) { return; }
+      var l = document.createElement('link');
+      l.rel = 'prefetch'; l.as = 'document'; l.href = p;
+      document.head.appendChild(l);
+    });
+  });
+})();
+</script>
+
 </body>
 </html>
