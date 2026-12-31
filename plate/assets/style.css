@@ -230,8 +230,8 @@ details p{margin:6px 0 0;font-size:13.5px}
 .slider-row{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .slider-row label{display:block;font-size:13px;color:var(--ink2);margin-bottom:6px}
 .slider-row input[type=range]{width:100%;accent-color:var(--orange)}
-.wb-compare{margin-top:8px}
-.wb-compare .seg{margin-bottom:12px}
+.cmp-block{margin-top:8px}
+.cmp-block .seg{margin-bottom:12px}
 .chart-note{font-size:12px;color:var(--ink3);margin:6px 0 0;font-family:var(--mono)}
 
 /* ---------- 失败墙卡片 ---------- */
@@ -338,6 +338,13 @@ details p{margin:6px 0 0;font-size:13.5px}
   .up-viewimgs{grid-template-columns:1fr}
 }
 
+/* ---------- 创新点与算法对比页 ---------- */
+.inv-cards{grid-template-columns:repeat(3,1fr)}
+.inv-cards h3{margin:0}
+.tbl-wrap{overflow-x:auto}
+table.tbl tr.ours td{background:var(--accent-soft)}
+@media (max-width:900px){.inv-cards{grid-template-columns:1fr}}
+
 /* ---------- 机器人页（方法 / 实验 / 失败墙 / 附录）：正文让出右侧，机器人站在留白区 ---------- */
 #robot{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 body.rb{--rb-gutter:max(320px,42vh,calc(100% - 1080px))}   /* 留白至少 320px，且正文不超过原来的 1080px */
@@ -389,3 +396,6 @@ body.home .hero{position:relative;margin:-28px -40px 26px;overflow:hidden;
   .hero .stage .home-lead{position:static;width:auto;padding:14px 16px 0;font-size:clamp(15px,4.4vw,20px)}
   .hero .stage .quote{position:static;width:auto;margin:10px 16px 14px;padding:10px 12px;font-size:clamp(11px,3vw,12.5px)}
 }
+
+/* 窄屏下长命令、路径可以断行，不撑出横向滚动 */
+.plain .mono{overflow-wrap:anywhere}

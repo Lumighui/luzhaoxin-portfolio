@@ -11,7 +11,7 @@
 <aside class="side">
   <div class="brand">雨雪天车牌识别<small>课程项目</small></div>
   <nav class="nav">
-<a href="index.html">首页</a><a href="workbench.html" class="on">工作台</a><a href="method.html">方法</a><a href="experiments.html">实验</a><a href="failures.html">失败墙</a><a href="appendix.html">附录</a>
+<a href="index.html">首页</a><a href="workbench.html" class="on">工作台</a><a href="innovation.html">创新对比</a><a href="method.html">方法</a><a href="experiments.html">实验</a><a href="failures.html">失败墙</a><a href="appendix.html">附录</a>
   </nav>
 </aside>
 <div class="content">
@@ -97,29 +97,7 @@
     <p class="fine">滑块在浏览器内即时计算，只用当前对象的逐图预测，不写回文件、不改结论。</p>
   </div>
 </section>
-<section class="wb-compare">
-  <h2>和别的做法比</h2>
-  <div class="seg" role="group" aria-label="切换数据集" data-filter="cmp">
-    <button type="button" class="on" data-v="snow_dev">雪 dev</button>
-    <button type="button" data-v="rain_dev">真实雨 dev</button>
-    <button type="button" data-v="synth_dev">合成雨 dev</button>
-  </div>
-  <figure class="card">
-    <figcaption>图 1 · 风险-覆盖曲线（dev）</figcaption>
-    <div class="chart" id="chart-curve"></div>
-    <p class="fine">图注：规则 D = 三视角答案不一致 → 转人工；S = 原图置信度低 → 转人工；R0 = 随机复核同样比例。把握分 = 识别器输出的置信度（0 ~ 1）。</p>
-    <p class="chart-note" id="note-curve"></p>
-  </figure>
-  <figure class="card">
-    <figcaption>图 2 · 覆盖率 80% 处的放行集整牌错误率（dev）</figcaption>
-    <div class="chart" id="chart-bar"></div>
-    <p class="fine">图注：规则 D = 三视角答案不一致 → 转人工；S = 原图置信度低 → 转人工；R0 = 随机复核同样比例。把握分 = 识别器输出的置信度（0 ~ 1）。</p>
-    <p class="chart-note" id="note-bar"></p>
-  </figure>
-  <p class="fine">口径：单视角与仲裁按“该做法自己的答案”计放行集错误率；S 与 D 放行的是原图答案，R0 是随机复核同样比例。</p>
-  <p class="fine">全部来自已有逐图预测，新增统计只在 dev 上算。</p>
-  <p class="fine">素材库是演示与复盘，回放已有预测；本地上传在你的浏览器里用同一个识别权重实时算三视角，不写回文件、不产生新的 test 结论。</p>
-</section>
+<p class="fine">素材库是演示与复盘，回放已有预测；本地上传在你的浏览器里用同一个识别权重实时算三视角，不写回文件、不产生新的 test 结论。与其他做法的对比已移到<a href="innovation.html">创新点与算法对比</a>页。</p>
 <div class="apx-links">附录：<a href="appendix.html#e1">E1 素材库构成与类别分布</a> · <a href="appendix.html#e2">E2 dev 侧各做法完整数值</a> · <a href="appendix.html#c3">C3 规则与口径定义</a></div>
 </main>
 <footer class="foot">识别权重为 RapidOCR 自带现成模型（<span class="num">ch_PP-OCRv3_rec_infer.onnx</span>），本项目不训练、不改权重。</footer>
@@ -132,7 +110,7 @@
 <script>
 /* 页面切换不留黑屏：空闲时把本作品其它页面预取进缓存，点击跳转时不必等网络 */
 (function () {
-  var pages = ["index.html","workbench.html","method.html","experiments.html","failures.html","appendix.html"];
+  var pages = ["index.html","workbench.html","innovation.html","method.html","experiments.html","failures.html","appendix.html"];
   var here = location.pathname.split('/').pop() || 'index.html';
   var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 1500); };
   idle(function () {

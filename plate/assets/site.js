@@ -103,13 +103,124 @@
     mark();
   }
 
+  /* 图：风险-覆盖曲线 / 覆盖率 80% 柱状 */
+  var COL = { D: '#141414', S: '#8f4208', R0: '#9c8f7c', other: '#a39c90' };
+  function curveSVG(name) {
+    var s = D.eval.compare_dev.sets[name], m = s.methods;
+    var covs = [0.7, 0.8, 0.9, 0.95, 1.0], ser = { D: [], S: [], R0: [] };
+    covs.forEach(function (c) {
+      var k = c.toFixed(2);
+      ser.D.push(m.D.curve[k] * 100); ser.S.push(m.S.curve[k] * 100); ser.R0.push(m.R0.curve[k] * 100);
+    });
+    var all = ser.D.concat(ser.S, ser.R0), ax = axis(Math.max.apply(null, all));
+    var W = 640, H = 300, L = 52, R = 20, T = 50, B = 48;
+    function X(c) { return L + (c - 0.68) / 0.34 * (W - L - R); }
+    function Y(v) { return H - B - (v / ax.max) * (H - T - B); }
+    var o = [];
+    o.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
+      esc(SET_NAME[name] + ' 风险-覆盖曲线：规则 D、S、R0 在覆盖率 70% 到 100% 的放行集整牌错误率') +
+      '" style="font-family:' + esc('IBM Plex Mono, Consolas, Microsoft YaHei, sans-serif') + '">');
+    o.push('<text x="' + L + '" y="18" font-size="12.5" fill="#141414" font-weight="600">' +
+      esc(SET_NAME[name] + '：风险-覆盖曲线（n = ' + s.n + ' 图 / ' + s.n_plates + ' 牌）') + '</text>');
+    o.push('<text x="' + L + '" y="36" font-size="11" fill="#5e5d5b">覆盖率 80%：D ' +
+      pct(m.D.at080) + ' · S ' + pct(m.S.at080) + ' · R0 ' + pct(m.R0.at080) + '</text>');
+    ax.ticks.forEach(function (t) {
+      o.push('<line x1="' + L + '" y1="' + Y(t).toFixed(1) + '" x2="' + (W - R) + '" y2="' + Y(t).toFixed(1) +
+        '" stroke="#dedad2" stroke-width="1"/>');
+      o.push('<text x="' + (L - 7) + '" y="' + (Y(t) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#5e5d5b">' +
+        t + '%</text>');
+    });
+    o.push('<line x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '" stroke="#c9c4ba" stroke-width="1"/>');
+    covs.forEach(function (c) {
+      o.push('<text x="' + X(c).toFixed(1) + '" y="' + (H - B + 15) + '" text-anchor="middle" font-size="10.5" fill="#5e5d5b">' +
+        Math.round(c * 100) + '</text>');
+    });
+    o.push('<text x="' + ((L + W - R) / 2).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#5e5d5b">覆盖率（%）= 100 − 复核率</text>');
+    o.push('<text transform="translate(14,' + ((T + H - B) / 2).toFixed(1) + ') rotate(-90)" text-anchor="middle" font-size="11" fill="#5e5d5b">放行集整牌错误率（%）</text>');
+    o.push('<line x1="' + X(0.8).toFixed(1) + '" y1="' + T + '" x2="' + X(0.8).toFixed(1) + '" y2="' + (H - B) +
+      '" stroke="#c9c4ba" stroke-width="1" stroke-dasharray="3 3"/>');
+    function poly(vals, color, dash, width) {
+      var pts = vals.map(function (v, i) { return X(covs[i]).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ');
+      return '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="' + width + '"' +
+        (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+    }
+    o.push(poly(ser.R0, COL.R0, '2 3', 1.8));
+    o.push(poly(ser.S, COL.S, '6 4', 1.8));
+    o.push(poly(ser.D, COL.D, '', 2.4));
+    [['R0', ser.R0, COL.R0], ['S', ser.S, COL.S], ['D', ser.D, COL.D]].forEach(function (r) {
+      o.push('<circle cx="' + X(0.8).toFixed(1) + '" cy="' + Y(r[1][1]).toFixed(1) + '" r="3.2" fill="#fff" stroke="' +
+        r[2] + '" stroke-width="1.6"/>');
+      o.push('<text x="' + (X(0.7) - 8).toFixed(1) + '" y="' + (Y(r[1][0]) + 4).toFixed(1) + '" text-anchor="end" font-size="11" font-weight="700" fill="' +
+        (r[0] === 'D' ? COL.D : '#5e5d5b') + '">' + r[0] + '</text>');
+    });
+    o.push('</svg>');
+    return o.join('');
+  }
+
+  function barSVG(name) {
+    var s = D.eval.compare_dev.sets[name], m = s.methods;
+    var order = [['D', '规则 D'], ['S', 'S 只看置信度'], ['R0', 'R0 随机复核'], ['arb', '多视角仲裁'],
+                 ['v1_clahe', '单视角 CLAHE'], ['v4_med3_clahe', '单视角 中值3+CLAHE'], ['v5_pad4', '单视角 补边4px']];
+    var vals = order.map(function (r) { return m[r[0]].at080 * 100; });
+    var ax = axis(Math.max.apply(null, vals));
+    var W = 640, L = 168, R = 62, T = 44, rowH = 30, H = T + order.length * rowH + 42;
+    function X(v) { return L + (v / ax.max) * (W - L - R); }
+    var o = [];
+    o.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
+      esc(SET_NAME[name] + ' 覆盖率 80% 处各做法的放行集整牌错误率') +
+      '" style="font-family:IBM Plex Mono, Consolas, Microsoft YaHei, sans-serif">');
+    o.push('<text x="' + L + '" y="18" font-size="12.5" fill="#141414" font-weight="600">' +
+      esc(SET_NAME[name] + '：覆盖率 80% 处的放行集整牌错误率') + '</text>');
+    ax.ticks.forEach(function (t) {
+      o.push('<line x1="' + X(t).toFixed(1) + '" y1="' + T + '" x2="' + X(t).toFixed(1) + '" y2="' + (H - 42) +
+        '" stroke="#dedad2" stroke-width="1"/>');
+      o.push('<text x="' + X(t).toFixed(1) + '" y="' + (H - 28) + '" text-anchor="middle" font-size="10.5" fill="#5e5d5b">' +
+        t + '%</text>');
+    });
+    order.forEach(function (r, i) {
+      var y = T + i * rowH, v = vals[i], color = r[0] === 'D' ? COL.D : (r[0] === 'S' ? COL.S : (r[0] === 'R0' ? COL.R0 : COL.other));
+      o.push('<text x="' + (L - 10) + '" y="' + (y + 18) + '" text-anchor="end" font-size="11.5" fill="' +
+        (r[0] === 'D' ? COL.D : '#5e5d5b') + '"' + (r[0] === 'D' ? ' font-weight="700"' : '') + '>' + esc(r[1]) + '</text>');
+      o.push('<rect x="' + L + '" y="' + (y + 6) + '" width="' + Math.max(1, X(v) - L).toFixed(1) + '" height="16" fill="' + color + '" rx="1"/>');
+      o.push('<text x="' + (X(v) + 6).toFixed(1) + '" y="' + (y + 18) + '" font-size="11.5" fill="#141414">' + v.toFixed(2) + '%</text>');
+    });
+    o.push('<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (H - 42) + '" stroke="#c9c4ba" stroke-width="1"/>');
+    o.push('<text x="' + ((L + W - R) / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#5e5d5b">放行集整牌错误率（%）</text>');
+    o.push('</svg>');
+    return o.join('');
+  }
+
+  function renderCompare(name) {
+    var s = D.eval.compare_dev.sets[name];
+    $('#chart-curve').innerHTML = curveSVG(name);
+    $('#chart-bar').innerHTML = barSVG(name);
+    $('#note-curve').textContent = '数据：data/eval/compare_dev.json → sets.' + name + '.methods.{D,S,R0}.curve';
+    $('#note-bar').textContent = '数据：data/eval/compare_dev.json → sets.' + name + '.methods.*.at080（n = ' + s.n + '）';
+  }
+
+  /* ---------------- 创新点与算法对比页：只画两张图 ---------------- */
+  function initCompare() {
+    if (!$('#chart-curve')) { return; }
+    var seg = $('.seg[data-filter="cmp"]');
+    if (seg) {
+      seg.addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (!b) { return; }
+        $$('button', seg).forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        renderCompare(b.getAttribute('data-v'));
+      });
+    }
+    renderCompare('snow_dev');
+  }
+
   /* ---------------- 工作台 ---------------- */
   function initWorkbench() {
     var grid = $('#lib-grid');
     if (!grid) { return; }
 
     var PAGE = 120, MAX_CARDS = 40;
-    var state = { set: 'all', cat: 'all', shown: PAGE, items: [], mode: '', cmp: 'snow_dev', cov: 0.8 };
+    var state = { set: 'all', cat: 'all', shown: PAGE, items: [], mode: '', cov: 0.8 };
 
     function filtered() {
       return D.dev.images.filter(function (x) {
@@ -217,101 +328,6 @@
         statHTML('D − S', pt((d - s) * 100), '负值 = D 更低');
     }
 
-    /* 图：风险-覆盖曲线 / 覆盖率 80% 柱状 */
-    var COL = { D: '#141414', S: '#8f4208', R0: '#9c8f7c', other: '#a39c90' };
-    function curveSVG(name) {
-      var s = D.eval.compare_dev.sets[name], m = s.methods;
-      var covs = [0.7, 0.8, 0.9, 0.95, 1.0], ser = { D: [], S: [], R0: [] };
-      covs.forEach(function (c) {
-        var k = c.toFixed(2);
-        ser.D.push(m.D.curve[k] * 100); ser.S.push(m.S.curve[k] * 100); ser.R0.push(m.R0.curve[k] * 100);
-      });
-      var all = ser.D.concat(ser.S, ser.R0), ax = axis(Math.max.apply(null, all));
-      var W = 640, H = 300, L = 52, R = 20, T = 50, B = 48;
-      function X(c) { return L + (c - 0.68) / 0.34 * (W - L - R); }
-      function Y(v) { return H - B - (v / ax.max) * (H - T - B); }
-      var o = [];
-      o.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
-        esc(SET_NAME[name] + ' 风险-覆盖曲线：规则 D、S、R0 在覆盖率 70% 到 100% 的放行集整牌错误率') +
-        '" style="font-family:' + esc('IBM Plex Mono, Consolas, Microsoft YaHei, sans-serif') + '">');
-      o.push('<text x="' + L + '" y="18" font-size="12.5" fill="#141414" font-weight="600">' +
-        esc(SET_NAME[name] + '：风险-覆盖曲线（n = ' + s.n + ' 图 / ' + s.n_plates + ' 牌）') + '</text>');
-      o.push('<text x="' + L + '" y="36" font-size="11" fill="#5e5d5b">覆盖率 80%：D ' +
-        pct(m.D.at080) + ' · S ' + pct(m.S.at080) + ' · R0 ' + pct(m.R0.at080) + '</text>');
-      ax.ticks.forEach(function (t) {
-        o.push('<line x1="' + L + '" y1="' + Y(t).toFixed(1) + '" x2="' + (W - R) + '" y2="' + Y(t).toFixed(1) +
-          '" stroke="#dedad2" stroke-width="1"/>');
-        o.push('<text x="' + (L - 7) + '" y="' + (Y(t) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#5e5d5b">' +
-          t + '%</text>');
-      });
-      o.push('<line x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '" stroke="#c9c4ba" stroke-width="1"/>');
-      covs.forEach(function (c) {
-        o.push('<text x="' + X(c).toFixed(1) + '" y="' + (H - B + 15) + '" text-anchor="middle" font-size="10.5" fill="#5e5d5b">' +
-          Math.round(c * 100) + '</text>');
-      });
-      o.push('<text x="' + ((L + W - R) / 2).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#5e5d5b">覆盖率（%）= 100 − 复核率</text>');
-      o.push('<text transform="translate(14,' + ((T + H - B) / 2).toFixed(1) + ') rotate(-90)" text-anchor="middle" font-size="11" fill="#5e5d5b">放行集整牌错误率（%）</text>');
-      o.push('<line x1="' + X(0.8).toFixed(1) + '" y1="' + T + '" x2="' + X(0.8).toFixed(1) + '" y2="' + (H - B) +
-        '" stroke="#c9c4ba" stroke-width="1" stroke-dasharray="3 3"/>');
-      function poly(vals, color, dash, width) {
-        var pts = vals.map(function (v, i) { return X(covs[i]).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ');
-        return '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="' + width + '"' +
-          (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
-      }
-      o.push(poly(ser.R0, COL.R0, '2 3', 1.8));
-      o.push(poly(ser.S, COL.S, '6 4', 1.8));
-      o.push(poly(ser.D, COL.D, '', 2.4));
-      [['R0', ser.R0, COL.R0], ['S', ser.S, COL.S], ['D', ser.D, COL.D]].forEach(function (r) {
-        o.push('<circle cx="' + X(0.8).toFixed(1) + '" cy="' + Y(r[1][1]).toFixed(1) + '" r="3.2" fill="#fff" stroke="' +
-          r[2] + '" stroke-width="1.6"/>');
-        o.push('<text x="' + (X(0.7) - 8).toFixed(1) + '" y="' + (Y(r[1][0]) + 4).toFixed(1) + '" text-anchor="end" font-size="11" font-weight="700" fill="' +
-          (r[0] === 'D' ? COL.D : '#5e5d5b') + '">' + r[0] + '</text>');
-      });
-      o.push('</svg>');
-      return o.join('');
-    }
-
-    function barSVG(name) {
-      var s = D.eval.compare_dev.sets[name], m = s.methods;
-      var order = [['D', '规则 D'], ['S', 'S 只看置信度'], ['R0', 'R0 随机复核'], ['arb', '多视角仲裁'],
-                   ['v1_clahe', '单视角 CLAHE'], ['v4_med3_clahe', '单视角 中值3+CLAHE'], ['v5_pad4', '单视角 补边4px']];
-      var vals = order.map(function (r) { return m[r[0]].at080 * 100; });
-      var ax = axis(Math.max.apply(null, vals));
-      var W = 640, L = 168, R = 62, T = 44, rowH = 30, H = T + order.length * rowH + 42;
-      function X(v) { return L + (v / ax.max) * (W - L - R); }
-      var o = [];
-      o.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' +
-        esc(SET_NAME[name] + ' 覆盖率 80% 处各做法的放行集整牌错误率') +
-        '" style="font-family:IBM Plex Mono, Consolas, Microsoft YaHei, sans-serif">');
-      o.push('<text x="' + L + '" y="18" font-size="12.5" fill="#141414" font-weight="600">' +
-        esc(SET_NAME[name] + '：覆盖率 80% 处的放行集整牌错误率') + '</text>');
-      ax.ticks.forEach(function (t) {
-        o.push('<line x1="' + X(t).toFixed(1) + '" y1="' + T + '" x2="' + X(t).toFixed(1) + '" y2="' + (H - 42) +
-          '" stroke="#dedad2" stroke-width="1"/>');
-        o.push('<text x="' + X(t).toFixed(1) + '" y="' + (H - 28) + '" text-anchor="middle" font-size="10.5" fill="#5e5d5b">' +
-          t + '%</text>');
-      });
-      order.forEach(function (r, i) {
-        var y = T + i * rowH, v = vals[i], color = r[0] === 'D' ? COL.D : (r[0] === 'S' ? COL.S : (r[0] === 'R0' ? COL.R0 : COL.other));
-        o.push('<text x="' + (L - 10) + '" y="' + (y + 18) + '" text-anchor="end" font-size="11.5" fill="' +
-          (r[0] === 'D' ? COL.D : '#5e5d5b') + '"' + (r[0] === 'D' ? ' font-weight="700"' : '') + '>' + esc(r[1]) + '</text>');
-        o.push('<rect x="' + L + '" y="' + (y + 6) + '" width="' + Math.max(1, X(v) - L).toFixed(1) + '" height="16" fill="' + color + '" rx="1"/>');
-        o.push('<text x="' + (X(v) + 6).toFixed(1) + '" y="' + (y + 18) + '" font-size="11.5" fill="#141414">' + v.toFixed(2) + '%</text>');
-      });
-      o.push('<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (H - 42) + '" stroke="#c9c4ba" stroke-width="1"/>');
-      o.push('<text x="' + ((L + W - R) / 2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#5e5d5b">放行集整牌错误率（%）</text>');
-      o.push('</svg>');
-      return o.join('');
-    }
-
-    function renderCharts() {
-      var name = state.cmp, s = D.eval.compare_dev.sets[name];
-      $('#chart-curve').innerHTML = curveSVG(name);
-      $('#chart-bar').innerHTML = barSVG(name);
-      $('#note-curve').textContent = '数据：data/eval/compare_dev.json → sets.' + name + '.methods.{D,S,R0}.curve';
-      $('#note-bar').textContent = '数据：data/eval/compare_dev.json → sets.' + name + '.methods.*.at080（n = ' + s.n + '）';
-    }
-
     /* 事件 */
     function addItems(list) {
       var seen = {};
@@ -329,7 +345,6 @@
         $$('button', seg).forEach(function (x) { x.classList.remove('on'); });
         b.classList.add('on');
         var kind = seg.getAttribute('data-filter'), v = b.getAttribute('data-v');
-        if (kind === 'cmp') { state.cmp = v; renderCharts(); return; }
         state[kind] = v; state.shown = PAGE;
         renderLib(); renderBatch();
       });
@@ -416,9 +431,10 @@
       state.cov = (+e.target.value) / 100; renderSlider();
     });
 
-    renderLib(); renderSingle(); renderBatch(); renderCharts();
+    renderLib(); renderSingle(); renderBatch();
   }
 
   initToc();
   initWorkbench();
+  initCompare();
 })();
